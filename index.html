@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LED Orbit Spinner — Interactive 3D Physics &amp; Light-Trail Simulator</title>
+  <meta name="description" content="Interactive 3D physics &amp; persistence-of-vision simulator for a 3D-printed bidirectional LED Orbit Spinner. Grab, drag, flick-spin, and pull the cords in real time." />
+  <meta name="theme-color" content="#090d14" />
+  <meta property="og:title" content="LED Orbit Spinner — 3D Light-Trail Simulator" />
+  <meta property="og:description" content="Spin, drag, flick, and pull the cords on an interactive 3D bidirectional LED Orbit Spinner with live light trails." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f17'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%2334d399' stroke-width='4' opacity='0.85'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23e879f9' stroke-width='3' opacity='0.85'/%3E%3Cpath d='M32 10 L36 30 L51 43 L32 35 L13 43 L28 30 Z' fill='%23dc2626'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ef4444'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #090d14;
+      --panel: #101521;
+      --card: #151b2a;
+      --card-hover: #1c2437;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #34d399;
+      --accent-dim: rgba(52, 211, 153, 0.16);
+      --accent-border: rgba(52, 211, 153, 0.45);
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+      font-size: 13.5px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
+
+    @media (min-width: 900px) {
+      .app { height: 100dvh; overflow: hidden; }
+    }
+
+    /* Compact Unified Top Bar */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 9px 16px;
+      background: rgba(16, 21, 33, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-shrink: 0;
+    }
+
+    .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: radial-gradient(circle at 35% 35%, #ef4444, #991b1b);
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.25);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    select {
+      background: #0c111b;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 5.5px 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus { border-color: var(--accent); }
+
+    .slider-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #0c111b;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .slider-pill input[type="range"] {
+      width: 78px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5.5px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.14s, border-color 0.14s, transform 0.08s;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--card-hover); border-color: rgba(148, 163, 184, 0.45); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: var(--accent-dim);
+      border-color: var(--accent-border);
+      color: #6ee7b7;
+    }
+
+    .btn-primary:hover {
+      background: rgba(52, 211, 153, 0.25);
+      border-color: var(--accent);
+    }
+
+    .btn-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #052e20;
+    }
+
+    .btn-active:hover { background: #6ee7b7; }
+
+    /* Main Vertical Stack: HUGE 3D POV Stage on Top -> Cord Rig & Speed Dock Below */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 54dvh;
+      background: radial-gradient(circle at 50% 48%, #111828 0%, #070a10 100%);
+      overflow: hidden;
+    }
+
+    @media (min-width: 900px) {
+      .stage-wrap { min-height: 0; }
+    }
+
+    #stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #stageCanvas:active { cursor: grabbing; }
+
+    .stage-hud-top {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(15, 20, 32, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .stage-hud-bottom {
+      position: absolute;
+      bottom: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .mini-btn {
+      appearance: none;
+      background: rgba(15, 20, 32, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border-strong);
+      color: #cbd5e1;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover { color: #fff; border-color: rgba(148, 163, 184, 0.55); }
+
+    .hint-toast {
+      background: rgba(16, 40, 36, 0.84);
+      border: 1px solid var(--accent-border);
+      color: #a7f3d0;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      transition: opacity 0.35s ease;
+    }
+
+    .hint-toast.hidden { opacity: 0; pointer-events: none; }
+
+    /* Bottom Synchronized Dock (Directly Underneath the 3D Spinner!) */
+    .bottom-dock {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 900px) {
+      .bottom-dock {
+        grid-template-columns: minmax(420px, 1.45fr) minmax(320px, 1fr);
+        height: 222px;
+        align-items: stretch;
+      }
+    }
+
+    .dock-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .dock-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .dock-sub {
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .rig-box {
+      flex: 1;
+      min-height: 144px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+    }
+
+    .graph-box {
+      flex: 1;
+      min-height: 76px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0b0f17;
+      border: 1px solid var(--border);
+    }
+
+    #rigCanvas, #graphCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #rigCanvas { cursor: pointer; touch-action: none; }
+
+    .dock-right-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stat-chip {
+      flex: 1;
+      background: rgba(9, 13, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 7px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .stat-k {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pull-pad {
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.2), rgba(56, 189, 248, 0.16));
+      border: 1px solid var(--accent-border);
+      color: #a7f3d0;
+      flex-shrink: 0;
+    }
+
+    .pull-pad:hover {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.3), rgba(56, 189, 248, 0.25));
+    }
+
+    .pull-pad.pulling {
+      background: var(--accent);
+      color: #052e20;
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.45);
+    }
+
+    .kbd {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      background: rgba(0, 0, 0, 0.32);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f2922;
+      border: 1px solid var(--accent);
+      color: #a7f3d0;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#a7f3d0" stroke-width="1.8"/>
+            <path d="M12 4.5 L13.8 11 L19.2 16 L12 13.4 L4.8 16 L10.2 11 Z" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-title">LED Orbit Spinner</div>
+      </div>
+
+      <div class="controls-bar">
+        <select id="trickSel" aria-label="3D Motion / Trick">
+          <option value="spiral" selected>Auto: Expanding Spiral</option>
+          <option value="drag_move">Interactive: Move &amp; Swing</option>
+          <option value="drag_tumble">Interactive: 3D Tumble / Flick</option>
+          <option value="gyro">Auto: Gyro Sphere</option>
+          <option value="orbit">Auto: Orbit Loop</option>
+          <option value="fig8">Auto: Figure-8 Flow</option>
+          <option value="flat">Flat (Hold Still)</option>
+        </select>
+
+        <select id="designSel" aria-label="Spinner Architecture">
+          <option value="aero_diffused" selected>Aero-Tri + 0.6 mm Diffuser</option>
+          <option value="aero_crater">Aero-Tri + Open Crater</option>
+          <option value="vortex">Original 6-Spoke Vortex</option>
+        </select>
+
+        <select id="ledSel" aria-label="LED Setup">
+          <option value="slow_rgb" selected>Slow RGB (Out of Phase)</option>
+          <option value="hybrid">Hybrid: Slow + Fast Strobe</option>
+          <option value="static">Static Dual-Color</option>
+        </select>
+
+        <label class="slider-pill" title="Adjust light-trail persistence">
+          <span>Trails</span>
+          <input id="trailRange" type="range" min="1" max="100" value="60" />
+        </label>
+
+        <button id="autoBtn" type="button" class="btn btn-active">Auto: ON</button>
+        <button id="slowBtn" type="button" class="btn">Slow-Mo</button>
+      </div>
+
+      <div class="header-actions">
+        <button id="shareBtn" type="button" class="btn btn-primary">Share</button>
+        <a class="btn" href="https://github.com/snuffish/cad-3d-prints" target="_blank" rel="noopener noreferrer">3D CAD</a>
+      </div>
+    </header>
+
+    <main>
+      <!-- TOP CENTERPIECE: Full-Width 3D Glowing POV Spinner Stage -->
+      <section class="stage-wrap" id="stageWrap">
+        <canvas id="stageCanvas" aria-label="Interactive 3D LED Orbit Spinner simulation"></canvas>
+
+        <div class="stage-hud-top">
+          <div class="hud-pill">
+            <span class="dot"></span>
+            <span id="stageTitle">Auto 3D: Expanding Spiral</span>
+          </div>
+          <div class="hud-pill" id="facePill">Top LEDs (1 &amp; 3)</div>
+        </div>
+
+        <div class="stage-hud-bottom">
+          <div class="hint-toast" id="hintToast">
+            Grab &amp; drag disc to swing · <strong>Shift / Right-drag</strong> to 3D flick-spin
+          </div>
+          <div class="stage-actions">
+            <button id="clearBtn" type="button" class="mini-btn">Clear Trails</button>
+            <button id="resetBtn" type="button" class="mini-btn">Reset</button>
+            <button id="fsBtn" type="button" class="mini-btn">Fullscreen</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM DOCK: Side-View Cord-Pulling Rig Directly Below 3D Stage + Speed Curve -->
+      <section class="bottom-dock">
+        <div class="dock-card">
+          <div class="dock-head">
+            <span>Side-View Cord-Pulling Rig</span>
+            <span class="dock-sub" id="twistLbl">Twist: 0.0 turns · Click rig to pull</span>
+          </div>
+          <div class="rig-box">
+            <canvas id="rigCanvas" title="Click &amp; hold to pull cords manually"></canvas>
+          </div>
+        </div>
+
+        <div class="dock-card">
+          <div class="dock-head">
+            <span>CW / CCW Speed Curve</span>
+            <span class="dock-sub" id="dragSummary">120° Diffuser · −82% Drag</span>
+          </div>
+          <div class="graph-box">
+            <canvas id="graphCanvas"></canvas>
+          </div>
+          <div class="dock-right-footer">
+            <div class="telemetry-strip">
+              <div class="stat-chip">
+                <div class="stat-k">Speed</div>
+                <div class="stat-v" id="rpmVal">0 RPM</div>
+              </div>
+              <div class="stat-chip">
+                <div class="stat-k">Dir</div>
+                <div class="stat-v" id="dirBadge">CW ↻</div>
+              </div>
+              <div class="stat-chip">
+                <div class="stat-k">Peak</div>
+                <div class="stat-v" id="peakVal">0</div>
+              </div>
+            </div>
+            <button id="pullBtn" type="button" class="btn pull-pad">
+              Pull <span class="kbd">Space</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">Share link copied!</div>
+
+  <script>
+    (() => {
+      const stageWrap = document.getElementById('stageWrap');
+      const stageCanvas = document.getElementById('stageCanvas');
+      const sctx = stageCanvas.getContext('2d');
+      const trailCanvas = document.createElement('canvas');
+      const tctx = trailCanvas.getContext('2d');
+
+      const rigCanvas = document.getElementById('rigCanvas');
+      const rctx = rigCanvas.getContext('2d');
+      const graphCanvas = document.getElementById('graphCanvas');
+      const gctx = graphCanvas.getContext('2d');
+
+      const trickSel = document.getElementById('trickSel');
+      const designSel = document.getElementById('designSel');
+      const ledSel = document.getElementById('ledSel');
+      const trailRange = document.getElementById('trailRange');
+      const autoBtn = document.getElementById('autoBtn');
+      const slowBtn = document.getElementById('slowBtn');
+      const pullBtn = document.getElementById('pullBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const fsBtn = document.getElementById('fsBtn');
+      const shareBtn = document.getElementById('shareBtn');
+
+      const stageTitle = document.getElementById('stageTitle');
+      const facePill = document.getElementById('facePill');
+      const hintToast = document.getElementById('hintToast');
+      const rpmVal = document.getElementById('rpmVal');
+      const dirBadge = document.getElementById('dirBadge');
+      const peakVal = document.getElementById('peakVal');
+      const twistLbl = document.getElementById('twistLbl');
+      const dragSummary = document.getElementById('dragSummary');
+      const toast = document.getElementById('toast');
+
+      const DESIGNS = {
+        aero_diffused: {
+          spokes: 3, curved: false, diffused: true,
+          kDragCW: 0.0072, kDragCCW: 0.0072, inertia: 1.08,
+          summary: '120° Diffuser · −82% Drag'
+        },
+        aero_crater: {
+          spokes: 3, curved: false, diffused: false,
+          kDragCW: 0.0076, kDragCCW: 0.0076, inertia: 1.08,
+          summary: '30° Crater · −80% Drag'
+        },
+        vortex: {
+          spokes: 6, curved: true, diffused: false,
+          kDragCW: 0.0138, kDragCCW: 0.0168, inertia: 0.96,
+          summary: 'High Drag · CW ≠ CCW Bias'
+        }
+      };
+
+      const LED_DEFS = [
+        { idx: 0, deg: 18,  r: 53.0, zSide: +1 },
+        { idx: 1, deg: 108, r: 53.0, zSide: -1 },
+        { idx: 2, deg: 198, r: 63.5, zSide: +1 },
+        { idx: 3, deg: 288, r: 63.5, zSide: -1 },
+      ];
+
+      // Restore URL preset (?trick=...&design=...&led=...)
+      const params = new URLSearchParams(window.location.search);
+      const validTricks = ['spiral', 'drag_move', 'drag_tumble', 'gyro', 'orbit', 'fig8', 'flat'];
+      const validDesigns = ['aero_diffused', 'aero_crater', 'vortex'];
+      const validLeds = ['slow_rgb', 'hybrid', 'static'];
+      if (validTricks.includes(params.get('trick'))) trickSel.value = params.get('trick');
+      if (validDesigns.includes(params.get('design'))) designSel.value = params.get('design');
+      if (validLeds.includes(params.get('led'))) ledSel.value = params.get('led');
+
+      let trickKey = trickSel.value;
+      let designKey = designSel.value;
+      let ledMode = ledSel.value;
+      let autoPump = true;
+      let manualPull = false;
+      let slowMo = false;
+
+      let theta = 0.0;
+      let twist = 13.0;
+      let omega = -26.0;
+      let simTime = 0.0;
+      let pullSmooth = 0.0;
+      let peakRPM = 0;
+
+      const free = {
+        tx: 0, ty: 0, vx: 0, vy: 0,
+        targetX: 0, targetY: 0,
+        pitch: 0.25, yaw: 0.0, roll: 0.0,
+        pitchVel: 0.35, yawVel: 1.35, rollVel: 0.15,
+        dragging: false,
+        dragKind: 'move',
+        lastX: 0, lastY: 0,
+        hasInteracted: false
+      };
+
+      const HIST_LEN = 160;
+      const hist = new Float32Array(HIST_LEN);
+      const histPull = new Float32Array(HIST_LEN);
+      let histPtr = 0;
+      let histAccum = 0;
+
+      let sw = 800, sh = 480, rw = 480, rh = 148, gw = 320, gh = 86, dpr = 1;
+      function resizeAll() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const sRect = stageCanvas.getBoundingClientRect();
+        sw = Math.max(260, Math.floor(sRect.width));
+        sh = Math.max(240, Math.floor(sRect.height));
+        stageCanvas.width = Math.floor(sw * dpr);
+        stageCanvas.height = Math.floor(sh * dpr);
+        trailCanvas.width = stageCanvas.width;
+        trailCanvas.height = stageCanvas.height;
+        sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        tctx.clearRect(0, 0, sw, sh);
+
+        const rRect = rigCanvas.getBoundingClientRect();
+        rw = Math.max(240, Math.floor(rRect.width));
+        rh = Math.max(110, Math.floor(rRect.height));
+        rigCanvas.width = Math.floor(rw * dpr);
+        rigCanvas.height = Math.floor(rh * dpr);
+        rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const gRect = graphCanvas.getBoundingClientRect();
+        gw = Math.max(220, Math.floor(gRect.width));
+        gh = Math.max(66, Math.floor(gRect.height));
+        graphCanvas.width = Math.floor(gw * dpr);
+        graphCanvas.height = Math.floor(gh * dpr);
+        gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeAll);
+      new ResizeObserver(resizeAll).observe(stageWrap);
+      resizeAll();
+
+      function clearTrails() {
+        tctx.clearRect(0, 0, sw, sh);
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function syncUrl() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('trick', trickKey);
+        url.searchParams.set('design', designKey);
+        url.searchParams.set('led', ledMode);
+        window.history.replaceState({}, '', url);
+      }
+
+      function updateUI() {
+        dragSummary.textContent = DESIGNS[designKey].summary;
+        autoBtn.textContent = autoPump ? 'Auto: ON' : 'Auto: OFF';
+        autoBtn.className = autoPump ? 'btn btn-active' : 'btn';
+        slowBtn.textContent = slowMo ? 'Slow-Mo: ON' : 'Slow-Mo';
+        slowBtn.className = slowMo ? 'btn btn-primary' : 'btn';
+        pullBtn.classList.toggle('pulling', manualPull);
+
+        const titles = {
+          spiral: 'Auto 3D: Expanding Spiral',
+          drag_move: 'Interactive: Grab & Swing',
+          drag_tumble: 'Interactive: 3D Tumble / Flick',
+          gyro: 'Auto 3D: Gyro Sphere',
+          orbit: 'Auto 3D: Hand Orbit Loop',
+          fig8: 'Auto 3D: Figure-8 Flow',
+          flat: 'Front POV: Flat Orbits'
+        };
+        stageTitle.textContent = titles[trickKey];
+      }
+
+      trickSel.addEventListener('change', () => {
+        trickKey = trickSel.value;
+        if (trickKey === 'drag_move' || trickKey === 'drag_tumble') {
+          free.tx = 0; free.ty = 0; free.vx = 0; free.vy = 0;
+          free.targetX = 0; free.targetY = 0;
+        }
+        clearTrails();
+        updateUI();
+        syncUrl();
+      });
+      designSel.addEventListener('change', () => {
+        designKey = designSel.value;
+        peakRPM = 0;
+        clearTrails();
+        updateUI();
+        syncUrl();
+      });
+      ledSel.addEventListener('change', () => {
+        ledMode = ledSel.value;
+        clearTrails();
+        syncUrl();
+      });
+      autoBtn.addEventListener('click', () => { autoPump = !autoPump; updateUI(); });
+      slowBtn.addEventListener('click', () => { slowMo = !slowMo; updateUI(); });
+      clearBtn.addEventListener('click', clearTrails);
+
+      function resetView() {
+        free.tx = 0; free.ty = 0; free.vx = 0; free.vy = 0;
+        free.targetX = 0; free.targetY = 0;
+        free.pitch = 0; free.yaw = 0; free.roll = 0;
+        free.pitchVel = 0; free.yawVel = 0; free.rollVel = 0;
+        clearTrails();
+      }
+      resetBtn.addEventListener('click', resetView);
+
+      fsBtn.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await stageWrap.requestFullscreen();
+            fsBtn.textContent = 'Exit Full';
+          } else {
+            await document.exitFullscreen();
+            fsBtn.textContent = 'Fullscreen';
+          }
+        } catch {
+          showToast('Fullscreen unavailable in this browser');
+        }
+      });
+      document.addEventListener('fullscreenchange', () => {
+        fsBtn.textContent = document.fullscreenElement ? 'Exit Full' : 'Fullscreen';
+      });
+
+      shareBtn.addEventListener('click', async () => {
+        syncUrl();
+        const shareUrl = window.location.href;
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: 'LED Orbit Spinner — 3D Light-Trail Simulator',
+              text: 'Try spinning and dragging this 3D LED Orbit Spinner!',
+              url: shareUrl
+            });
+            return;
+          } catch {}
+        }
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('Share link copied!');
+        } catch {
+          showToast('Copy URL from address bar to share');
+        }
+      });
+
+      function beginPull(e) {
+        if (e) e.preventDefault();
+        manualPull = true;
+        autoPump = false;
+        if (Math.abs(twist) < 2.0 && Math.abs(omega) < 4.0) twist = 12.0;
+        updateUI();
+      }
+      function endPull() {
+        if (!manualPull) return;
+        manualPull = false;
+        updateUI();
+      }
+      pullBtn.addEventListener('pointerdown', beginPull);
+      rigCanvas.addEventListener('pointerdown', beginPull);
+      window.addEventListener('pointerup', endPull);
+      window.addEventListener('pointercancel', endPull);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !e.repeat && document.activeElement.tagName !== 'SELECT') {
+          beginPull(e);
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') endPull();
+      });
+
+      // Interactive 3D Stage Grab / Drag / Tumble / Flick
+      stageCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+      stageCanvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        stageCanvas.setPointerCapture(e.pointerId);
+        const rect = stageCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        free.hasInteracted = true;
+        hintToast.classList.add('hidden');
+        free.dragging = true;
+        free.lastX = px;
+        free.lastY = py;
+
+        const forceTumble = (e.button === 2) || e.shiftKey || (trickKey === 'drag_tumble');
+        free.dragKind = forceTumble ? 'tumble' : 'move';
+
+        if (trickKey !== 'drag_move' && trickKey !== 'drag_tumble') {
+          trickKey = forceTumble ? 'drag_tumble' : 'drag_move';
+          trickSel.value = trickKey;
+          updateUI();
+          syncUrl();
+        }
+
+        if (free.dragKind === 'move') {
+          const maxX = sw * 0.42;
+          const maxY = sh * 0.38;
+          free.targetX = Math.max(-maxX, Math.min(maxX, px - sw * 0.5));
+          free.targetY = Math.max(-maxY, Math.min(maxY, py - sh * 0.5));
+          free.yawVel *= 0.3;
+          free.pitchVel *= 0.3;
+        } else {
+          free.yawVel = 0;
+          free.pitchVel = 0;
+        }
+      });
+
+      stageCanvas.addEventListener('pointermove', (e) => {
+        if (!free.dragging) return;
+        const rect = stageCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const dx = px - free.lastX;
+        const dy = py - free.lastY;
+        free.lastX = px;
+        free.lastY = py;
+
+        if (free.dragKind === 'move') {
+          const maxX = sw * 0.42;
+          const maxY = sh * 0.38;
+          free.targetX = Math.max(-maxX, Math.min(maxX, px - sw * 0.5));
+          free.targetY = Math.max(-maxY, Math.min(maxY, py - sh * 0.5));
+          free.yawVel = Math.max(-9, Math.min(9, free.yawVel * 0.6 + dx * 0.22));
+          free.pitchVel = Math.max(-9, Math.min(9, free.pitchVel * 0.6 - dy * 0.22));
+        } else {
+          free.yaw += dx * 0.015;
+          free.pitch += dy * 0.015;
+          free.yawVel = Math.max(-13, Math.min(13, dx * 0.44));
+          free.pitchVel = Math.max(-13, Math.min(13, dy * 0.44));
+        }
+      });
+
+      function stopDrag() {
+        if (!free.dragging) return;
+        free.dragging = false;
+        if (free.dragKind === 'move') {
+          free.targetX = 0;
+          free.targetY = 0;
+        }
+      }
+      stageCanvas.addEventListener('pointerup', stopDrag);
+      stageCanvas.addEventListener('pointercancel', stopDrag);
+
+      stageCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        free.hasInteracted = true;
+        hintToast.classList.add('hidden');
+        if (trickKey !== 'drag_move' && trickKey !== 'drag_tumble') {
+          trickKey = 'drag_tumble';
+          trickSel.value = trickKey;
+          updateUI();
+        }
+        free.yawVel = Math.max(-11, Math.min(11, free.yawVel + e.deltaY * 0.018));
+      }, { passive: false });
+
+      stageCanvas.addEventListener('dblclick', resetView);
+
+      updateUI();
+
+      function hsvToRgb(h, s, v) {
+        h = ((h % 1) + 1) % 1;
+        const i = Math.floor(h * 6);
+        const f = h * 6 - i;
+        const p = v * (1 - s);
+        const q = v * (1 - f * s);
+        const t = v * (1 - (1 - f) * s);
+        let r, g, b;
+        switch (i % 6) {
+          case 0: r = v; g = t; b = p; break;
+          case 1: r = q; g = v; b = p; break;
+          case 2: r = p; g = v; b = t; break;
+          case 3: r = p; g = q; b = v; break;
+          case 4: r = t; g = p; b = v; break;
+          default: r = v; g = p; b = q; break;
+        }
+        return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+      }
+
+      function getLedColor(ledIdx, t) {
+        const isInner = (ledIdx === 0 || ledIdx === 1);
+        if (ledMode === 'static') {
+          return isInner ? { rgb: [55, 215, 255], on: true } : { rgb: [255, 75, 215], on: true };
+        }
+        if (ledMode === 'slow_rgb') {
+          const freqs = [0.135, 0.152, 0.171, 0.189];
+          const phases = [0.0, 0.25, 0.48, 0.74];
+          return { rgb: hsvToRgb(t * freqs[ledIdx] + phases[ledIdx], 0.92, 1.0), on: true };
+        }
+        if (isInner) {
+          const f = ledIdx === 0 ? 0.14 : 0.16;
+          return { rgb: hsvToRgb(t * f + (ledIdx === 0 ? 0.50 : 0.08), 0.90, 1.0), on: true };
+        }
+        const rate = ledIdx === 2 ? 7.2 : 7.6;
+        const cycle = (t * rate) % 1.0;
+        const step = Math.floor(t * rate) % 6;
+        const palette = [
+          [255, 55, 90], [60, 255, 130], [70, 175, 255],
+          [255, 225, 50], [235, 70, 255], [50, 245, 225]
+        ];
+        return { rgb: palette[step], on: cycle < 0.52 };
+      }
+
+      function stepPhysics(dt) {
+        const d = DESIGNS[designKey];
+        let targetPull = 0.04;
+        if (autoPump) {
+          const unwinding = (twist * omega <= 0) && (Math.abs(twist) > 0.8);
+          const nearStop = Math.abs(omega) < 8.0 && Math.abs(twist) > 1.8;
+          targetPull = (unwinding || nearStop) ? 1.0 : 0.04;
+        } else {
+          targetPull = manualPull ? 1.0 : 0.04;
+        }
+        pullSmooth += (targetPull - pullSmooth) * Math.min(1, dt * 16);
+
+        const cordDrive = -Math.sign(twist) * Math.min(Math.abs(twist), 16.0);
+        const tauCord = cordDrive * (1.4 + 26.0 * pullSmooth);
+        const kDrag = omega >= 0 ? d.kDragCW : d.kDragCCW;
+        const tauDrag = -kDrag * omega * Math.abs(omega) - 0.12 * omega;
+
+        omega += ((tauCord + tauDrag) / d.inertia) * dt;
+        theta += omega * dt;
+        twist += (omega * dt) / (2 * Math.PI);
+
+        if (Math.abs(twist) > 26) {
+          twist = Math.sign(twist) * 26;
+          omega *= 0.85;
+        }
+      }
+
+      function stepFreeMotion(dt) {
+        if (trickKey !== 'drag_move' && trickKey !== 'drag_tumble') return;
+        const kSpring = free.dragging ? 120 : 18;
+        const cDamp = free.dragging ? 17 : 5.2;
+        free.vx += ((free.targetX - free.tx) * kSpring - free.vx * cDamp) * dt;
+        free.vy += ((free.targetY - free.ty) * kSpring - free.vy * cDamp) * dt;
+        free.tx += free.vx * dt;
+        free.ty += free.vy * dt;
+
+        if (!free.dragging || free.dragKind === 'move') {
+          free.yaw += free.yawVel * dt;
+          free.pitch += free.pitchVel * dt;
+          free.roll += free.rollVel * dt;
+          const angDamp = (trickKey === 'drag_tumble' || !free.hasInteracted) ? 0.20 : 1.35;
+          const decay = Math.exp(-angDamp * dt);
+          if (free.hasInteracted) {
+            free.yawVel *= decay;
+            free.pitchVel *= decay;
+            free.rollVel *= decay;
+          }
+        }
+      }
+
+      function getDiscPose(t, maxOrbitR) {
+        if (trickKey === 'drag_move' || trickKey === 'drag_tumble') {
+          const bankYaw = trickKey === 'drag_move' ? Math.max(-0.85, Math.min(0.85, free.vx * 0.0020)) : 0;
+          const bankPitch = trickKey === 'drag_move' ? Math.max(-0.85, Math.min(0.85, -free.vy * 0.0020)) : 0;
+          return { pitch: free.pitch + bankPitch, yaw: free.yaw + bankYaw, roll: free.roll, tx: free.tx, ty: free.ty };
+        }
+        if (trickKey === 'flat') return { pitch: 0, yaw: 0, roll: 0, tx: 0, ty: 0 };
+        if (trickKey === 'spiral') {
+          const maxR = maxOrbitR * 0.56;
+          const breath = Math.pow(0.5 - 0.5 * Math.cos(t * 1.05), 0.85);
+          const r = maxR * breath;
+          const phi = -t * 3.4;
+          return { pitch: 0.24 * Math.sin(phi) * breath, yaw: 0.24 * Math.cos(phi) * breath, roll: 0, tx: r * Math.cos(phi), ty: r * Math.sin(phi) };
+        }
+        if (trickKey === 'gyro') {
+          return { pitch: 0.95 * Math.sin(t * 0.92), yaw: t * 1.65, roll: t * 0.42, tx: 0, ty: 0 };
+        }
+        if (trickKey === 'orbit') {
+          const a = t * 2.1;
+          const R = maxOrbitR * 0.44;
+          return { pitch: 0.72 * Math.sin(a), yaw: 0.72 * Math.cos(a), roll: a * 0.35, tx: R * Math.cos(a), ty: R * Math.sin(a) };
+        }
+        const a = t * 1.55;
+        return {
+          pitch: 0.82 * Math.sin(a * 2.0), yaw: 0.95 * Math.cos(a), roll: 0.35 * Math.sin(a),
+          tx: maxOrbitR * 0.56 * Math.sin(a), ty: maxOrbitR * 0.28 * Math.sin(2.0 * a)
+        };
+      }
+
+      function project3D(x, y, z, spinAngle, pose, cx, cy) {
+        const cs = Math.cos(spinAngle), sn = Math.sin(spinAngle);
+        const x1 = x * cs - y * sn;
+        const y1 = x * sn + y * cs;
+
+        const cp = Math.cos(pose.pitch), sp = Math.sin(pose.pitch);
+        const y2 = y1 * cp - z * sp;
+        const z2 = y1 * sp + z * cp;
+
+        const cyw = Math.cos(pose.yaw), syw = Math.sin(pose.yaw);
+        const x3 = x1 * cyw + z2 * syw;
+        const z3 = -x1 * syw + z2 * cyw;
+
+        const cr = Math.cos(pose.roll), sr = Math.sin(pose.roll);
+        const x4 = x3 * cr - y2 * sr;
+        const y4 = x3 * sr + y2 * cr;
+
+        const fov = 680;
+        const sc = fov / (fov - z3);
+        return { sx: cx + (x4 + pose.tx) * sc, sy: cy + (y4 + pose.ty) * sc, z: z3, sc };
+      }
+
+      function getNormalZ(pose) {
+        return Math.cos(pose.pitch) * Math.cos(pose.yaw);
+      }
+
+      function drawDisc3D(ctx, cx, cy, mm, spinAngle, pose, d) {
+        const rOut = 71.625 * mm;
+        const rIn = 45.0 * mm;
+        const rHub = 12.0 * mm;
+        const nz = getNormalZ(pose);
+        const speedNorm = Math.min(1, Math.abs(omega) / 140);
+        const spokeAlpha = 0.88 - 0.42 * speedNorm;
+
+        const axA = project3D(0, 0, -56 * mm, 0, pose, cx, cy);
+        const axB = project3D(0, 0, +56 * mm, 0, pose, cx, cy);
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.26)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(axA.sx, axA.sy); ctx.lineTo(axB.sx, axB.sy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.save();
+        if (!d.curved) {
+          for (let k = 0; k < 3; k++) {
+            const baseA = (k * 2 * Math.PI) / 3 - Math.PI / 2;
+            const r0 = rHub * 0.85, r1 = rIn * 1.02, hwMid = rIn * 0.11;
+            const pts = [];
+            const n = 10;
+            for (let i = 0; i <= n; i++) {
+              const t = i / n, r = r0 + (r1 - r0) * t;
+              const hw = hwMid * (1.0 + 1.05 * Math.exp(-t / 0.22) + 1.35 * Math.exp(-(1 - t) / 0.22));
+              pts.push(project3D(r * Math.cos(baseA) - hw * Math.sin(baseA), r * Math.sin(baseA) + hw * Math.cos(baseA), 0, spinAngle, pose, cx, cy));
+            }
+            for (let i = n; i >= 0; i--) {
+              const t = i / n, r = r0 + (r1 - r0) * t;
+              const hw = hwMid * (1.0 + 1.05 * Math.exp(-t / 0.22) + 1.35 * Math.exp(-(1 - t) / 0.22));
+              pts.push(project3D(r * Math.cos(baseA) + hw * Math.sin(baseA), r * Math.sin(baseA) - hw * Math.cos(baseA), 0, spinAngle, pose, cx, cy));
+            }
+            ctx.beginPath();
+            pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+            ctx.closePath();
+            ctx.fillStyle = `rgba(182, 38, 44, ${spokeAlpha})`;
+            ctx.fill();
+          }
+        } else {
+          for (let k = 0; k < 6; k++) {
+            const baseA = (k * 2 * Math.PI) / 6;
+            const sweep = (95 * Math.PI) / 180;
+            ctx.beginPath();
+            for (let i = 0; i <= 14; i++) {
+              const t = i / 14, s = t * t * (3 - 2 * t), a = baseA + sweep * s;
+              const r = rHub * 0.85 + (rIn * 1.01 - rHub * 0.85) * t;
+              const p = project3D(r * Math.cos(a), r * Math.sin(a), 0, spinAngle, pose, cx, cy);
+              if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+            }
+            ctx.strokeStyle = `rgba(192, 42, 48, ${spokeAlpha})`;
+            ctx.lineWidth = Math.max(2, rIn * 0.085);
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        }
+
+        const N_RING = 48;
+        ctx.beginPath();
+        for (let i = 0; i <= N_RING; i++) {
+          const a = (i / N_RING) * Math.PI * 2;
+          const p = project3D(rOut * Math.cos(a), rOut * Math.sin(a), 0, 0, pose, cx, cy);
+          if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        for (let i = N_RING; i >= 0; i--) {
+          const a = (i / N_RING) * Math.PI * 2;
+          const p = project3D(rIn * Math.cos(a), rIn * Math.sin(a), 0, 0, pose, cx, cy);
+          ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = nz >= 0 ? 'rgba(225, 232, 242, 0.14)' : 'rgba(200, 48, 54, 0.18)';
+        ctx.fill();
+
+        ctx.beginPath();
+        for (let i = 0; i <= N_RING; i++) {
+          const a = (i / N_RING) * Math.PI * 2;
+          const p = project3D(rOut * Math.cos(a), rOut * Math.sin(a), 0, 0, pose, cx, cy);
+          if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.strokeStyle = free.dragging
+          ? 'rgba(94, 234, 212, 0.8)'
+          : (nz >= 0 ? 'rgba(220, 90, 95, 0.48)' : 'rgba(240, 75, 80, 0.62)');
+        ctx.lineWidth = free.dragging ? 2.1 : 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let i = 0; i <= 22; i++) {
+          const a = (i / 22) * Math.PI * 2;
+          const p = project3D(rHub * Math.cos(a), rHub * Math.sin(a), 0, 0, pose, cx, cy);
+          if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.fillStyle = '#b4292f';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 115, 120, 0.65)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTwistedCordPair(ctx, xHub, yHub, xHandle, yHandle, twistTurns, sideSign, pullAmt, lightCol, darkCol) {
+        const segs = 40;
+        const absT = Math.abs(twistTurns);
+        const totalRad = twistTurns * 0.95 * Math.PI;
+        const maxAmp = 3.0 + Math.min(2.6, absT * 0.16);
+        const slackSag = (1.0 - pullAmt) * (3.2 + Math.min(3.4, absT * 0.14));
+
+        const ptsA = [], ptsB = [];
+        for (let i = 0; i <= segs; i++) {
+          const s = i / segs;
+          const x = xHub + (xHandle - xHub) * s;
+          const yBase = yHub + (yHandle - yHub) * s + slackSag * Math.sin(Math.PI * s);
+          const env = (1 - s) * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, s * 1.15)));
+          const ang = sideSign * totalRad * (1 - s);
+          const off = maxAmp * env * Math.sin(ang);
+          const depth = Math.cos(ang);
+          ptsA.push({ x, y: yBase + off, z: depth });
+          ptsB.push({ x, y: yBase - off, z: -depth });
+        }
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < segs; i++) {
+          const aFront = (ptsA[i].z + ptsA[i + 1].z) >= 0;
+          const back = aFront ? ptsB : ptsA;
+          const front = aFront ? ptsA : ptsB;
+          ctx.strokeStyle = darkCol; ctx.lineWidth = 2.1;
+          ctx.beginPath(); ctx.moveTo(back[i].x, back[i].y); ctx.lineTo(back[i + 1].x, back[i + 1].y); ctx.stroke();
+          ctx.strokeStyle = lightCol; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(front[i].x, front[i].y); ctx.lineTo(front[i + 1].x, front[i + 1].y); ctx.stroke();
+        }
+      }
+
+      function drawToggleHandle(ctx, x, y, h, pullGlow) {
+        const w = 13;
+        ctx.save();
+        ctx.fillStyle = pullGlow > 0.5 ? '#c68a52' : '#9c6a3c';
+        ctx.strokeStyle = pullGlow > 0.5 ? 'rgba(110, 250, 200, 0.9)' : 'rgba(230, 190, 150, 0.45)';
+        ctx.lineWidth = pullGlow > 0.5 ? 1.8 : 1.0;
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5.5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#2d1c10';
+        ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      function renderRig(pose) {
+        rctx.clearRect(0, 0, rw, rh);
+        const midX = rw * 0.5;
+        const midY = rh * 0.55;
+        const isPulling = pullSmooth > 0.48;
+
+        rctx.font = '600 12px system-ui, sans-serif';
+        rctx.fillStyle = isPulling ? '#5eead4' : '#94a3b8';
+        rctx.textAlign = 'center';
+        rctx.fillText(
+          isPulling ? '← PULL HANDS APART →  (Unwinding · Accelerating)' : '→ RELAX HANDS INWARD ←  (Flywheel Coasts & Re-Twists)',
+          midX, 17
+        );
+        rctx.textAlign = 'left';
+
+        // Clamp span cleanly so even on ultrawide screens the handles & cords look well-proportioned!
+        const maxSpan = Math.min(rw * 0.40, 290);
+        const minSpan = Math.min(rw * 0.24, 175);
+        const coilShorten = Math.min(1.0, Math.pow(Math.abs(twist) / 18.0, 1.15)) * (maxSpan - minSpan);
+        const span = Math.max(minSpan, Math.min(maxSpan + 5, maxSpan - coilShorten + pullSmooth * 12));
+
+        const tiltSway = trickKey === 'flat' ? 0 : Math.sin(pose.pitch) * 12;
+        const xLeft = midX - span;
+        const xRight = midX + span;
+        const yLeftMid = midY + tiltSway;
+        const yRightMid = midY - tiltSway;
+        const hGap = 17;
+        const handleH = 26;
+        const discH = Math.min(rh * 0.58, 92);
+        const discW = 13;
+
+        if (pullSmooth > 0.2) {
+          const g = rctx.createLinearGradient(xLeft, midY, xRight, midY);
+          g.addColorStop(0, `rgba(70, 240, 190, ${0.14 * pullSmooth})`);
+          g.addColorStop(0.5, 'rgba(70, 240, 190, 0)');
+          g.addColorStop(1, `rgba(70, 240, 190, ${0.14 * pullSmooth})`);
+          rctx.fillStyle = g;
+          rctx.fillRect(xLeft, midY - hGap - 14, xRight - xLeft, (hGap + 14) * 2);
+        }
+
+        drawTwistedCordPair(rctx, midX - discW * 0.45, midY - 6, xLeft + 6, yLeftMid - hGap, twist, 1, pullSmooth, '#fb923c', '#9a3412');
+        drawTwistedCordPair(rctx, midX - discW * 0.45, midY + 6, xLeft + 6, yLeftMid + hGap, twist, 1, pullSmooth, '#38bdf8', '#1e40af');
+        drawTwistedCordPair(rctx, midX + discW * 0.45, midY - 6, xRight - 6, yRightMid - hGap, twist, -1, pullSmooth, '#fb923c', '#9a3412');
+        drawTwistedCordPair(rctx, midX + discW * 0.45, midY + 6, xRight - 6, yRightMid + hGap, twist, -1, pullSmooth, '#38bdf8', '#1e40af');
+
+        rctx.save();
+        rctx.translate(midX, midY);
+        rctx.rotate(trickKey === 'flat' ? 0 : -Math.sin(pose.pitch) * 0.26);
+
+        const c1 = getLedColor(0, simTime);
+        const c2 = getLedColor(1, simTime);
+        const rimY1 = -discH * 0.36 * Math.cos(theta);
+        const rimY2 = -discH * 0.42 * Math.cos(theta + Math.PI * 0.5);
+        if (c1.on) {
+          const [r, g, b] = c1.rgb;
+          const cone = rctx.createRadialGradient(5, rimY1, 1, 18, rimY1, 19);
+          cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+          cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(11, rimY1, 18, 0, Math.PI * 2); rctx.fill();
+        }
+        if (c2.on) {
+          const [r, g, b] = c2.rgb;
+          const cone = rctx.createRadialGradient(-5, rimY2, 1, -18, rimY2, 19);
+          cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+          cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(-11, rimY2, 18, 0, Math.PI * 2); rctx.fill();
+        }
+
+        rctx.fillStyle = '#b9262d';
+        rctx.beginPath(); rctx.roundRect(-discW * 0.5, -discH * 0.5, discW * 0.65, discH, 3.5); rctx.fill();
+        rctx.fillStyle = '#e5e7eb';
+        rctx.beginPath(); rctx.roundRect(discW * 0.08, -discH * 0.5, discW * 0.42, discH, 3); rctx.fill();
+
+        const spinPhase = (((theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+        for (let m = 0; m < 3; m++) {
+          const p = (spinPhase + m / 3) % 1.0;
+          rctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          rctx.fillRect(-discW * 0.44, -discH * 0.45 + p * discH * 0.9, discW * 0.88, 2);
+        }
+        rctx.restore();
+
+        drawToggleHandle(rctx, xLeft, yLeftMid - hGap, handleH, pullSmooth);
+        drawToggleHandle(rctx, xLeft, yLeftMid + hGap, handleH, pullSmooth);
+        drawToggleHandle(rctx, xRight, yRightMid - hGap, handleH, pullSmooth);
+        drawToggleHandle(rctx, xRight, yRightMid + hGap, handleH, pullSmooth);
+
+        const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.015);
+        rctx.font = '700 12px system-ui, sans-serif';
+        rctx.textAlign = 'center';
+        const lY = Math.max(33, yLeftMid - hGap - handleH / 2 - 7);
+        const rY = Math.max(33, yRightMid - hGap - handleH / 2 - 7);
+        if (isPulling) {
+          rctx.fillStyle = `rgba(94, 234, 212, ${0.65 + 0.35 * pulse})`;
+          rctx.fillText('« PULL', xLeft, lY);
+          rctx.fillText('PULL »', xRight, rY);
+        } else {
+          rctx.fillStyle = 'rgba(148, 163, 184, 0.88)';
+          rctx.fillText('relax »', xLeft, lY);
+          rctx.fillText('« relax', xRight, rY);
+        }
+
+        rctx.font = '500 11.5px system-ui, sans-serif';
+        rctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
+        rctx.textAlign = 'left'; rctx.fillText('Left Hand', 12, rh - 7);
+        rctx.textAlign = 'center';
+        rctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+        rctx.fillText('Orange & Blue Braided Loops', midX, rh - 7);
+        rctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
+        rctx.textAlign = 'right'; rctx.fillText('Right Hand', rw - 12, rh - 7);
+        rctx.textAlign = 'left';
+      }
+
+      function renderGraph() {
+        gctx.clearRect(0, 0, gw, gh);
+        const midY = gh * 0.5;
+        const maxScaleRPM = 1750;
+
+        gctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        gctx.setLineDash([4, 4]);
+        gctx.beginPath(); gctx.moveTo(6, midY); gctx.lineTo(gw - 6, midY); gctx.stroke();
+        gctx.setLineDash([]);
+
+        const refVortexY = midY - (800 / maxScaleRPM) * (gh * 0.42);
+        gctx.strokeStyle = 'rgba(248, 113, 113, 0.38)';
+        gctx.setLineDash([2, 3]);
+        gctx.beginPath(); gctx.moveTo(42, refVortexY); gctx.lineTo(gw - 6, refVortexY); gctx.stroke();
+        gctx.setLineDash([]);
+
+        gctx.font = '500 11px ui-monospace, monospace';
+        gctx.fillStyle = 'rgba(110, 245, 200, 0.85)'; gctx.fillText('+CW', 7, 14);
+        gctx.fillStyle = 'rgba(140, 195, 255, 0.85)'; gctx.fillText('−CCW', 7, gh - 5);
+        gctx.fillStyle = 'rgba(248, 113, 113, 0.85)';
+        gctx.textAlign = 'right'; gctx.fillText('Vortex cap', gw - 7, refVortexY - 3); gctx.textAlign = 'left';
+
+        for (let i = 0; i < HIST_LEN; i++) {
+          const idx = (histPtr + i) % HIST_LEN;
+          if (histPull[idx] > 0.5) {
+            const x = 6 + (i / (HIST_LEN - 1)) * (gw - 12);
+            gctx.fillStyle = 'rgba(52, 211, 153, 0.08)';
+            gctx.fillRect(x, 2, (gw - 12) / HIST_LEN + 0.5, gh - 4);
+          }
+        }
+
+        gctx.beginPath();
+        for (let i = 0; i < HIST_LEN; i++) {
+          const idx = (histPtr + i) % HIST_LEN;
+          const val = Math.max(-maxScaleRPM, Math.min(maxScaleRPM, hist[idx]));
+          const x = 6 + (i / (HIST_LEN - 1)) * (gw - 12);
+          const y = midY - (val / maxScaleRPM) * (gh * 0.42);
+          if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
+        }
+        gctx.strokeStyle = designKey === 'vortex' ? '#f87171' : '#34d399';
+        gctx.lineWidth = 2.1;
+        gctx.stroke();
+      }
+
+      let lastTs = 0;
+      function frame(ts) {
+        if (!lastTs) lastTs = ts;
+        const rawDt = Math.min(0.033, (ts - lastTs) / 1000);
+        lastTs = ts;
+        const dt = rawDt * (slowMo ? 0.32 : 1.0);
+
+        const cx = sw * 0.5;
+        const cy = sh * 0.5;
+        const baseScaleR = Math.min(sw, sh) * 0.40;
+        const discDisplayR = trickKey === 'flat'
+          ? baseScaleR * 0.88
+          : (trickKey === 'spiral' ? baseScaleR * 0.56 : baseScaleR * 0.72);
+        const mm = discDisplayR / 71.625;
+        const d = DESIGNS[designKey];
+
+        const sliderNorm = (Number(trailRange.value) - 1) / 99;
+        const baseFade = 0.16 * Math.pow(0.06, sliderNorm);
+        const fade = baseFade * (slowMo ? 0.5 : 1.0);
+
+        tctx.globalCompositeOperation = 'destination-out';
+        tctx.fillStyle = `rgba(0, 0, 0, ${fade})`;
+        tctx.fillRect(0, 0, sw, sh);
+        tctx.globalCompositeOperation = 'lighter';
+
+        const SUB = 24;
+        const subDt = dt / SUB;
+        let pose = getDiscPose(simTime, baseScaleR);
+
+        for (let s = 0; s < SUB; s++) {
+          stepPhysics(subDt);
+          stepFreeMotion(subDt);
+          simTime += subDt;
+          pose = getDiscPose(simTime, baseScaleR);
+          const nz = getNormalZ(pose);
+
+          for (const L of LED_DEFS) {
+            const c = getLedColor(L.idx, simTime);
+            if (!c.on) continue;
+
+            const cosView = Math.max(0, L.zSide * nz);
+            if (cosView <= 0.02) continue;
+            const angularGain = d.diffused
+              ? (0.18 + 0.82 * Math.pow(cosView, 0.75))
+              : Math.pow(cosView, 3.4);
+            if (angularGain < 0.04) continue;
+
+            const radAng = (L.deg * Math.PI) / 180;
+            const p = project3D(L.r * mm * Math.cos(radAng), L.r * mm * Math.sin(radAng), L.zSide * 5.2 * mm, theta, pose, cx, cy);
+            const [r, g, b] = c.rgb;
+            const spotR = (d.diffused ? 6.8 : 3.8) * mm * p.sc;
+            const grad = tctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, spotR);
+            const coreA = (d.diffused ? 0.15 : 0.24) * angularGain;
+            const midA = (d.diffused ? 0.13 : 0.18) * angularGain;
+            grad.addColorStop(0.0, `rgba(255,255,255,${coreA})`);
+            grad.addColorStop(0.32, `rgba(${r},${g},${b},${midA})`);
+            grad.addColorStop(1.0, `rgba(${r},${g},${b},0)`);
+            tctx.fillStyle = grad;
+            tctx.beginPath(); tctx.arc(p.sx, p.sy, spotR, 0, Math.PI * 2); tctx.fill();
+          }
+        }
+
+        sctx.clearRect(0, 0, sw, sh);
+
+        if (trickKey === 'spiral') {
+          sctx.save();
+          sctx.strokeStyle = 'rgba(148, 197, 255, 0.13)';
+          sctx.lineWidth = 1.3;
+          sctx.beginPath();
+          const maxR = baseScaleR * 0.56;
+          for (let i = 0; i <= 150; i++) {
+            const u = i / 150;
+            const r = maxR * u;
+            const ang = -u * Math.PI * 5.2;
+            const sx = cx + r * Math.cos(ang);
+            const sy = cy + r * Math.sin(ang);
+            if (i === 0) sctx.moveTo(sx, sy); else sctx.lineTo(sx, sy);
+          }
+          sctx.stroke();
+          sctx.restore();
+        }
+
+        drawDisc3D(sctx, cx, cy, mm, theta, pose, d);
+        sctx.drawImage(trailCanvas, 0, 0, sw, sh);
+
+        const nzNow = getNormalZ(pose);
+        for (const L of LED_DEFS) {
+          const c = getLedColor(L.idx, simTime);
+          if (!c.on) continue;
+          const cosView = Math.max(0, L.zSide * nzNow);
+          if (cosView <= 0.03) continue;
+          const gain = d.diffused ? (0.2 + 0.8 * Math.pow(cosView, 0.75)) : Math.pow(cosView, 3.2);
+          if (gain < 0.06) continue;
+          const radAng = (L.deg * Math.PI) / 180;
+          const p = project3D(L.r * mm * Math.cos(radAng), L.r * mm * Math.sin(radAng), L.zSide * 5.2 * mm, theta, pose, cx, cy);
+          const [r, g, b] = c.rgb;
+          const dotR = (d.diffused ? 5.2 : 3.0) * mm * p.sc;
+          const grad = sctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, dotR);
+          grad.addColorStop(0, `rgba(255,255,255,${0.95 * gain})`);
+          grad.addColorStop(0.5, `rgba(${r},${g},${b},${0.85 * gain})`);
+          grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          sctx.fillStyle = grad;
+          sctx.beginPath(); sctx.arc(p.sx, p.sy, dotR, 0, Math.PI * 2); sctx.fill();
+        }
+
+        const rpm = (omega * 60) / (2 * Math.PI);
+        const absRPM = Math.abs(rpm);
+        if (absRPM > peakRPM) peakRPM = absRPM;
+
+        histAccum += rawDt;
+        if (histAccum >= 0.032) {
+          histAccum = 0;
+          hist[histPtr] = rpm;
+          histPull[histPtr] = pullSmooth;
+          histPtr = (histPtr + 1) % HIST_LEN;
+        }
+
+        renderRig(pose);
+        renderGraph();
+
+        rpmVal.textContent = `${Math.round(absRPM)} RPM`;
+        peakVal.textContent = `${Math.round(peakRPM)}`;
+        twistLbl.textContent = `Twist: ${Math.abs(twist).toFixed(1)} turns · Click rig to pull`;
+        if (Math.abs(rpm) < 15) dirBadge.textContent = 'REV ⇄';
+        else dirBadge.textContent = rpm > 0 ? 'CW ↻' : 'CCW ↺';
+        if (Math.abs(nzNow) < 0.22) facePill.textContent = 'Edge-On';
+        else facePill.textContent = nzNow > 0 ? 'Top LEDs (1 & 3)' : 'Bottom LEDs (2 & 4)';
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
