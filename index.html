@@ -232,8 +232,8 @@
 
     .btn-active:hover { background: #6ee7b7; }
 
-    /* Desktop Header Layout (>= 1120px): single clean horizontal toolbar */
-    @media (min-width: 1120px) {
+    /* Desktop Header Layout (>= 1180px): single clean horizontal toolbar */
+    @media (min-width: 1180px) {
       header { padding: 8px 16px; }
       .header-inner { flex-wrap: nowrap; }
       .mobile-only { display: none !important; }
@@ -665,7 +665,8 @@
           <div class="ctrl-field">
             <span class="ctrl-label">Spinner Design</span>
             <select id="designSel" aria-label="Spinner Architecture">
-              <option value="aero_diffused" selected>Aero-Tri + Diffuser</option>
+              <option value="ion" selected>Ion Orbit (Clear 3-LED)</option>
+              <option value="aero_diffused">Aero-Tri + Diffuser</option>
               <option value="aero_crater">Aero-Tri + Crater</option>
               <option value="vortex">6-Spoke Vortex</option>
             </select>
@@ -824,34 +825,50 @@
       }
 
       const DESIGNS = {
+        ion: {
+          kind: 'ion', spokes: 3, curved: false, diffused: true, omni: true,
+          kDragCW: 0.0086, kDragCCW: 0.0086, inertia: 0.86, torqueGain: 1.24,
+          summary: '360° Light-Pipe · Agile 19 mm Hub'
+        },
         aero_diffused: {
-          spokes: 3, curved: false, diffused: true,
-          kDragCW: 0.0072, kDragCCW: 0.0072, inertia: 1.08,
+          kind: 'aero', spokes: 3, curved: false, diffused: true, omni: false,
+          kDragCW: 0.0072, kDragCCW: 0.0072, inertia: 1.08, torqueGain: 1.0,
           summary: '120° Diffuser · −82% Drag'
         },
         aero_crater: {
-          spokes: 3, curved: false, diffused: false,
-          kDragCW: 0.0076, kDragCCW: 0.0076, inertia: 1.08,
+          kind: 'aero', spokes: 3, curved: false, diffused: false, omni: false,
+          kDragCW: 0.0076, kDragCCW: 0.0076, inertia: 1.08, torqueGain: 1.0,
           summary: '30° Crater · −80% Drag'
         },
         vortex: {
-          spokes: 6, curved: true, diffused: false,
-          kDragCW: 0.0138, kDragCCW: 0.0168, inertia: 0.96,
+          kind: 'vortex', spokes: 6, curved: true, diffused: false, omni: false,
+          kDragCW: 0.0138, kDragCCW: 0.0168, inertia: 0.96, torqueGain: 1.0,
           summary: 'High Drag · CW ≠ CCW'
         }
       };
 
-      const LED_DEFS = [
-        { idx: 0, deg: 18,  r: 53.0, zSide: +1 },
-        { idx: 1, deg: 108, r: 53.0, zSide: -1 },
-        { idx: 2, deg: 198, r: 63.5, zSide: +1 },
-        { idx: 3, deg: 288, r: 63.5, zSide: -1 },
+      const LED_DEFS_4 = [
+        { idx: 0, deg: 18,  r: 53.0, zSide: +1, omni: false },
+        { idx: 1, deg: 108, r: 53.0, zSide: -1, omni: false },
+        { idx: 2, deg: 198, r: 63.5, zSide: +1, omni: false },
+        { idx: 3, deg: 288, r: 63.5, zSide: -1, omni: false },
       ];
+
+      // Ion Orbit: 3 radial outward-firing 6 mm RGB LEDs seated in 90°/210°/330° rim U-notches (Z=0, 360° omnidirectional)
+      const LED_DEFS_ION = [
+        { idx: 0, deg: 90,  r: 67.8, zSide: 0, omni: true },
+        { idx: 1, deg: 210, r: 67.8, zSide: 0, omni: true },
+        { idx: 2, deg: 330, r: 67.8, zSide: 0, omni: true },
+      ];
+
+      function getActiveLeds() {
+        return designKey === 'ion' ? LED_DEFS_ION : LED_DEFS_4;
+      }
 
       // Restore URL preset (?trick=...&design=...&led=...)
       const params = new URLSearchParams(window.location.search);
       const validTricks = ['spiral', 'drag_move', 'drag_tumble', 'gyro', 'orbit', 'fig8', 'flat'];
-      const validDesigns = ['aero_diffused', 'aero_crater', 'vortex'];
+      const validDesigns = ['ion', 'aero_diffused', 'aero_crater', 'vortex'];
       const validLeds = ['slow_rgb', 'hybrid', 'static'];
       if (validTricks.includes(params.get('trick'))) trickSel.value = params.get('trick');
       if (validDesigns.includes(params.get('design'))) designSel.value = params.get('design');
@@ -1205,6 +1222,31 @@
       }
 
       function getLedColor(ledIdx, t) {
+        if (designKey === 'ion') {
+          // 3 independent wire-free pods (staggered switches ~1s apart -> true tri-color rainbow!)
+          if (ledMode === 'static') {
+            const triad = [[45, 220, 255], [255, 70, 215], [120, 255, 95]];
+            return { rgb: triad[ledIdx % 3], on: true };
+          }
+          if (ledMode === 'slow_rgb') {
+            const freqs = [0.135, 0.154, 0.175];
+            const phases = [0.0, 0.33, 0.67];
+            return { rgb: hsvToRgb(t * freqs[ledIdx % 3] + phases[ledIdx % 3], 0.94, 1.0), on: true };
+          }
+          // Hybrid: Pod 0 = Slow RGB anchor, Pods 1 & 2 = Fast RGB Strobe
+          if (ledIdx === 0) {
+            return { rgb: hsvToRgb(t * 0.14 + 0.52, 0.92, 1.0), on: true };
+          }
+          const rate = ledIdx === 1 ? 7.1 : 7.6;
+          const cycle = (t * rate) % 1.0;
+          const step = Math.floor(t * rate) % 6;
+          const palette = [
+            [255, 55, 90], [60, 255, 130], [70, 175, 255],
+            [255, 225, 50], [235, 70, 255], [50, 245, 225]
+          ];
+          return { rgb: palette[step], on: cycle < 0.54 };
+        }
+
         const isInner = (ledIdx === 0 || ledIdx === 1);
         if (ledMode === 'static') {
           return isInner ? { rgb: [55, 215, 255], on: true } : { rgb: [255, 75, 215], on: true };
@@ -1241,7 +1283,7 @@
         pullSmooth += (targetPull - pullSmooth) * Math.min(1, dt * 16);
 
         const cordDrive = -Math.sign(twist) * Math.min(Math.abs(twist), 16.0);
-        const tauCord = cordDrive * (1.4 + 26.0 * pullSmooth);
+        const tauCord = cordDrive * (1.4 + 26.0 * pullSmooth) * (d.torqueGain || 1.0);
         const kDrag = omega >= 0 ? d.kDragCW : d.kDragCCW;
         const tauDrag = -kDrag * omega * Math.abs(omega) - 0.12 * omega;
 
@@ -1333,7 +1375,151 @@
         return Math.cos(pose.pitch) * Math.cos(pose.yaw);
       }
 
+      function drawIonOrbit3D(ctx, cx, cy, mm, spinAngle, pose) {
+        const rOut = 71.625 * mm;
+        const rIn = 65.20 * mm;      // Slim 6.425 mm solid Clear Translucent PETG fiber-optic hoop!
+        const rHub = 17.20 * mm;     // Ø34.4 mm central hub
+        const speedNorm = Math.min(1, Math.abs(omega) / 150);
+        const bodyAlpha = 0.88 - 0.34 * speedNorm;
+
+        // Subtle 3D cord axis through central hub
+        const axA = project3D(0, 0, -56 * mm, 0, pose, cx, cy);
+        const axB = project3D(0, 0, +56 * mm, 0, pose, cx, cy);
+        ctx.strokeStyle = 'rgba(148, 215, 255, 0.26)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(axA.sx, axA.sy); ctx.lineTo(axB.sx, axB.sy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        const podAngles = [90, 210, 330];
+        const podColors = [0, 1, 2].map((i) => getLedColor(i, simTime));
+
+        ctx.save();
+        // 1. Slim 6.425 mm Clear Translucent Fiber-Optic Outer Hoop (3 arcs separated by 3 real U-notches!)
+        const notchHalfDeg = 3.25; // matches NOTCH_HALF_W = 3.80 mm at r = 68 mm
+        const ARC_STEPS = 20;
+        for (let k = 0; k < 3; k++) {
+          const aStart = (podAngles[k] + notchHalfDeg) * (Math.PI / 180);
+          const aEnd = (podAngles[k] + 120 - notchHalfDeg) * (Math.PI / 180);
+          const cA = podColors[k];
+          const cB = podColors[(k + 1) % 3];
+          const mr = Math.round((cA.rgb[0] + cB.rgb[0]) * 0.5);
+          const mg = Math.round((cA.rgb[1] + cB.rgb[1]) * 0.5);
+          const mb = Math.round((cA.rgb[2] + cB.rgb[2]) * 0.5);
+          const lit = (cA.on || cB.on) ? 1.0 : 0.18;
+
+          ctx.beginPath();
+          for (let i = 0; i <= ARC_STEPS; i++) {
+            const a = aStart + (aEnd - aStart) * (i / ARC_STEPS);
+            const p = project3D(rOut * Math.cos(a), rOut * Math.sin(a), 0, spinAngle, pose, cx, cy);
+            if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+          }
+          for (let i = ARC_STEPS; i >= 0; i--) {
+            const a = aStart + (aEnd - aStart) * (i / ARC_STEPS);
+            const p = project3D(rIn * Math.cos(a), rIn * Math.sin(a), 0, spinAngle, pose, cx, cy);
+            ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.closePath();
+          // Crystal clear PETG base + live fiber-optic rim tint!
+          ctx.fillStyle = `rgba(${Math.round(165 + mr * 0.35)}, ${Math.round(180 + mg * 0.28)}, ${Math.round(198 + mb * 0.22)}, ${0.26 * bodyAlpha + 0.14 * lit})`;
+          ctx.fill();
+          ctx.strokeStyle = free.dragging
+            ? 'rgba(94, 234, 212, 0.85)'
+            : `rgba(${mr}, ${mg}, ${mb}, ${0.58 * lit + 0.18})`;
+          ctx.lineWidth = free.dragging ? 2.0 : 1.5;
+          ctx.stroke();
+        }
+
+        // 2. Three Straight-Flanked Faceted Diamond / Kite Pods at 90°, 210°, 330° (exact build_shell_bottom.py vertices!)
+        const podLocal = [
+          [14.5, 9.2], [41.5, 24.4], [68.5, 9.4],
+          [68.5, -9.4], [41.5, -24.4], [14.5, -9.2]
+        ];
+        const podInner = [
+          [15.6, 7.6], [41.5, 22.0], [67.0, 7.6],
+          [67.0, -7.6], [41.5, -22.0], [15.6, -7.6]
+        ];
+        for (let k = 0; k < 3; k++) {
+          const rad = (podAngles[k] * Math.PI) / 180;
+          const ca = Math.cos(rad), sa = Math.sin(rad);
+          const c = podColors[k];
+          const [r, g, b] = c.rgb;
+          const lit = c.on ? 1.0 : 0.15;
+
+          const toProj = (arr) => arr.map(([u, v]) =>
+            project3D((u * ca - v * sa) * mm, (u * sa + v * ca) * mm, 0, spinAngle, pose, cx, cy)
+          );
+          const outerPts = toProj(podLocal);
+          const innerPts = toProj(podInner);
+
+          // Outer crystal faceted diamond pod
+          ctx.beginPath();
+          outerPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+          ctx.closePath();
+          ctx.fillStyle = `rgba(${Math.round(188 + r * 0.25)}, ${Math.round(202 + g * 0.20)}, ${Math.round(218 + b * 0.14)}, ${(0.24 + 0.16 * lit) * bodyAlpha})`;
+          ctx.fill();
+          ctx.strokeStyle = `rgba(${Math.round(180 + r * 0.3)}, ${Math.round(198 + g * 0.25)}, ${Math.round(216 + b * 0.2)}, ${0.52 * bodyAlpha})`;
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+
+          // 45° beveled crystal plateau line
+          ctx.beginPath();
+          innerPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+          ctx.closePath();
+          ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.32 * lit * bodyAlpha})`;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          // Circular medallion V-groove (MEDALLION_R = 11.6 mm at u = 37.5 mm)
+          ctx.beginPath();
+          for (let i = 0; i <= 20; i++) {
+            const a = (i / 20) * Math.PI * 2;
+            const u = 37.5 + 11.6 * Math.cos(a);
+            const v = 11.6 * Math.sin(a);
+            const p = project3D((u * ca - v * sa) * mm, (u * sa + v * ca) * mm, 0, spinAngle, pose, cx, cy);
+            if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+          }
+          ctx.strokeStyle = `rgba(225, 240, 255, ${0.28 * bodyAlpha})`;
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+        }
+
+        // 3. Central Ø34.4 mm Clear Hub + M3 Screw + 4 Compass Cord Holes (r = 9.5 mm)
+        ctx.beginPath();
+        for (let i = 0; i <= 26; i++) {
+          const a = (i / 26) * Math.PI * 2;
+          const p = project3D(rHub * Math.cos(a), rHub * Math.sin(a), 0, spinAngle, pose, cx, cy);
+          if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        }
+        ctx.fillStyle = `rgba(210, 226, 242, ${0.38 * bodyAlpha})`;
+        ctx.fill();
+        ctx.strokeStyle = `rgba(235, 245, 255, ${0.65 * bodyAlpha})`;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Central M3 stainless fastener + 4 compass cord holes (0°, 90°, 180°, 270°)
+        const pCenter = project3D(0, 0, 0, spinAngle, pose, cx, cy);
+        ctx.beginPath();
+        ctx.arc(pCenter.sx, pCenter.sy, Math.max(2.0, 2.6 * mm * pCenter.sc), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+        ctx.fill();
+
+        for (let h = 0; h < 4; h++) {
+          const ha = (h * Math.PI) / 2;
+          const ph = project3D(9.5 * mm * Math.cos(ha), 9.5 * mm * Math.sin(ha), 0, spinAngle, pose, cx, cy);
+          ctx.beginPath();
+          ctx.arc(ph.sx, ph.sy, Math.max(1.4, 1.7 * mm * ph.sc), 0, Math.PI * 2);
+          ctx.fillStyle = '#090d14';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       function drawDisc3D(ctx, cx, cy, mm, spinAngle, pose, d) {
+        if (d.kind === 'ion') {
+          drawIonOrbit3D(ctx, cx, cy, mm, spinAngle, pose);
+          return;
+        }
         const rOut = 71.625 * mm;
         const rIn = 45.0 * mm;
         const rHub = 12.0 * mm;
@@ -1464,15 +1650,26 @@
         }
       }
 
-      function drawToggleHandle(ctx, x, y, h, pullGlow) {
-        const w = 12;
+      function drawToggleHandle(ctx, x, y, h, pullGlow, isT2) {
+        const w = isT2 ? 13 : 12;
         ctx.save();
-        ctx.fillStyle = pullGlow > 0.5 ? '#c68a52' : '#9c6a3c';
-        ctx.strokeStyle = pullGlow > 0.5 ? 'rgba(110, 250, 200, 0.9)' : 'rgba(230, 190, 150, 0.45)';
-        ctx.lineWidth = pullGlow > 0.5 ? 1.8 : 1.0;
-        ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#2d1c10';
-        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+        if (isT2) {
+          // GloFX T2 tapered charcoal torpedo handle with waist groove
+          ctx.fillStyle = pullGlow > 0.5 ? '#334155' : '#1e293b';
+          ctx.strokeStyle = pullGlow > 0.5 ? 'rgba(110, 250, 200, 0.92)' : 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = pullGlow > 0.5 ? 1.8 : 1.1;
+          ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 6); ctx.fill(); ctx.stroke();
+          // Central waist groove
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(x - w / 2 + 1, y - 2.2, w - 2, 4.4);
+        } else {
+          ctx.fillStyle = pullGlow > 0.5 ? '#c68a52' : '#9c6a3c';
+          ctx.strokeStyle = pullGlow > 0.5 ? 'rgba(110, 250, 200, 0.9)' : 'rgba(230, 190, 150, 0.45)';
+          ctx.lineWidth = pullGlow > 0.5 ? 1.8 : 1.0;
+          ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2d1c10';
+          ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -1481,6 +1678,7 @@
         const midX = rw * 0.5;
         const midY = rh * 0.56;
         const isPulling = pullSmooth > 0.48;
+        const isIon = designKey === 'ion';
 
         // Responsive header string that NEVER clips on narrow phone screens!
         const headText = rw < 420
@@ -1502,8 +1700,8 @@
         const xRight = midX + span;
         const yLeftMid = midY + tiltSway;
         const yRightMid = midY - tiltSway;
-        const hGap = 16;
-        const handleH = 25;
+        const hGap = isIon ? 0 : 16;
+        const handleH = isIon ? 34 : 25;
         const discH = Math.min(rh * 0.56, 88);
         const discW = 12;
 
@@ -1513,54 +1711,86 @@
           g.addColorStop(0.5, 'rgba(70, 240, 190, 0)');
           g.addColorStop(1, `rgba(70, 240, 190, ${0.14 * pullSmooth})`);
           rctx.fillStyle = g;
-          rctx.fillRect(xLeft, midY - hGap - 14, xRight - xLeft, (hGap + 14) * 2);
+          rctx.fillRect(xLeft, midY - 26, xRight - xLeft, 52);
         }
 
-        drawTwistedCordPair(rctx, midX - discW * 0.45, midY - 5, xLeft + 6, yLeftMid - hGap, twist, 1, pullSmooth, '#fb923c', '#9a3412');
-        drawTwistedCordPair(rctx, midX - discW * 0.45, midY + 5, xLeft + 6, yLeftMid + hGap, twist, 1, pullSmooth, '#38bdf8', '#1e40af');
-        drawTwistedCordPair(rctx, midX + discW * 0.45, midY - 5, xRight - 6, yRightMid - hGap, twist, -1, pullSmooth, '#fb923c', '#9a3412');
-        drawTwistedCordPair(rctx, midX + discW * 0.45, midY + 5, xRight - 6, yRightMid + hGap, twist, -1, pullSmooth, '#38bdf8', '#1e40af');
+        if (isIon) {
+          // Classic GloFX 2-Handle Ion Orbit rigging: Blue Left Leash + Orange Right Leash (19 mm hub span!)
+          drawTwistedCordPair(rctx, midX - discW * 0.45, midY, xLeft + 6, yLeftMid, twist, 1, pullSmooth, '#38bdf8', '#1e40af');
+          drawTwistedCordPair(rctx, midX + discW * 0.45, midY, xRight - 6, yRightMid, twist, -1, pullSmooth, '#fb923c', '#9a3412');
+        } else {
+          drawTwistedCordPair(rctx, midX - discW * 0.45, midY - 5, xLeft + 6, yLeftMid - hGap, twist, 1, pullSmooth, '#fb923c', '#9a3412');
+          drawTwistedCordPair(rctx, midX - discW * 0.45, midY + 5, xLeft + 6, yLeftMid + hGap, twist, 1, pullSmooth, '#38bdf8', '#1e40af');
+          drawTwistedCordPair(rctx, midX + discW * 0.45, midY - 5, xRight - 6, yRightMid - hGap, twist, -1, pullSmooth, '#fb923c', '#9a3412');
+          drawTwistedCordPair(rctx, midX + discW * 0.45, midY + 5, xRight - 6, yRightMid + hGap, twist, -1, pullSmooth, '#38bdf8', '#1e40af');
+        }
 
         rctx.save();
         rctx.translate(midX, midY);
         rctx.rotate(trickKey === 'flat' ? 0 : -Math.sin(pose.pitch) * 0.25);
 
-        const c1 = getLedColor(0, simTime);
-        const c2 = getLedColor(1, simTime);
-        const rimY1 = -discH * 0.36 * Math.cos(theta);
-        const rimY2 = -discH * 0.42 * Math.cos(theta + Math.PI * 0.5);
-        if (c1.on) {
-          const [r, g, b] = c1.rgb;
-          const cone = rctx.createRadialGradient(5, rimY1, 1, 16, rimY1, 18);
-          cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
-          cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
-          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(10, rimY1, 17, 0, Math.PI * 2); rctx.fill();
-        }
-        if (c2.on) {
-          const [r, g, b] = c2.rgb;
-          const cone = rctx.createRadialGradient(-5, rimY2, 1, -16, rimY2, 18);
-          cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
-          cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
-          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(-10, rimY2, 17, 0, Math.PI * 2); rctx.fill();
-        }
+        if (isIon) {
+          // Clear Translucent 50/50 Clamshell + 360° radial mid-plane rim LED glow!
+          for (let k = 0; k < 3; k++) {
+            const c = getLedColor(k, simTime);
+            if (!c.on) continue;
+            const rimY = -discH * 0.47 * Math.cos(theta + (k * 2 * Math.PI) / 3);
+            const [r, g, b] = c.rgb;
+            const cone = rctx.createRadialGradient(0, rimY, 1, 0, rimY, 20);
+            cone.addColorStop(0, `rgba(${r},${g},${b},0.72)`);
+            cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(0, rimY, 20, 0, Math.PI * 2); rctx.fill();
+          }
+          // Translucent crystal 50/50 clamshell halves with crisp center seam
+          rctx.fillStyle = 'rgba(218, 234, 248, 0.78)';
+          rctx.strokeStyle = 'rgba(186, 230, 253, 0.9)';
+          rctx.lineWidth = 1.0;
+          rctx.beginPath(); rctx.roundRect(-discW * 0.5, -discH * 0.5, discW, discH, 3.5); rctx.fill(); rctx.stroke();
+          rctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+          rctx.beginPath(); rctx.moveTo(0, -discH * 0.48); rctx.lineTo(0, discH * 0.48); rctx.stroke();
+        } else {
+          const c1 = getLedColor(0, simTime);
+          const c2 = getLedColor(1, simTime);
+          const rimY1 = -discH * 0.36 * Math.cos(theta);
+          const rimY2 = -discH * 0.42 * Math.cos(theta + Math.PI * 0.5);
+          if (c1.on) {
+            const [r, g, b] = c1.rgb;
+            const cone = rctx.createRadialGradient(5, rimY1, 1, 16, rimY1, 18);
+            cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+            cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(10, rimY1, 17, 0, Math.PI * 2); rctx.fill();
+          }
+          if (c2.on) {
+            const [r, g, b] = c2.rgb;
+            const cone = rctx.createRadialGradient(-5, rimY2, 1, -16, rimY2, 18);
+            cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+            cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
+            rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(-10, rimY2, 17, 0, Math.PI * 2); rctx.fill();
+          }
 
-        rctx.fillStyle = '#b9262d';
-        rctx.beginPath(); rctx.roundRect(-discW * 0.5, -discH * 0.5, discW * 0.65, discH, 3); rctx.fill();
-        rctx.fillStyle = '#e5e7eb';
-        rctx.beginPath(); rctx.roundRect(discW * 0.08, -discH * 0.5, discW * 0.42, discH, 3); rctx.fill();
+          rctx.fillStyle = '#b9262d';
+          rctx.beginPath(); rctx.roundRect(-discW * 0.5, -discH * 0.5, discW * 0.65, discH, 3); rctx.fill();
+          rctx.fillStyle = '#e5e7eb';
+          rctx.beginPath(); rctx.roundRect(discW * 0.08, -discH * 0.5, discW * 0.42, discH, 3); rctx.fill();
+        }
 
         const spinPhase = (((theta % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
         for (let m = 0; m < 3; m++) {
           const p = (spinPhase + m / 3) % 1.0;
-          rctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+          rctx.fillStyle = isIon ? 'rgba(15, 23, 42, 0.25)' : 'rgba(255, 255, 255, 0.35)';
           rctx.fillRect(-discW * 0.44, -discH * 0.45 + p * discH * 0.9, discW * 0.88, 2);
         }
         rctx.restore();
 
-        drawToggleHandle(rctx, xLeft, yLeftMid - hGap, handleH, pullSmooth);
-        drawToggleHandle(rctx, xLeft, yLeftMid + hGap, handleH, pullSmooth);
-        drawToggleHandle(rctx, xRight, yRightMid - hGap, handleH, pullSmooth);
-        drawToggleHandle(rctx, xRight, yRightMid + hGap, handleH, pullSmooth);
+        if (isIon) {
+          drawToggleHandle(rctx, xLeft, yLeftMid, handleH, pullSmooth, true);
+          drawToggleHandle(rctx, xRight, yRightMid, handleH, pullSmooth, true);
+        } else {
+          drawToggleHandle(rctx, xLeft, yLeftMid - hGap, handleH, pullSmooth, false);
+          drawToggleHandle(rctx, xLeft, yLeftMid + hGap, handleH, pullSmooth, false);
+          drawToggleHandle(rctx, xRight, yRightMid - hGap, handleH, pullSmooth, false);
+          drawToggleHandle(rctx, xRight, yRightMid + hGap, handleH, pullSmooth, false);
+        }
 
         const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.015);
         rctx.font = '700 12px system-ui, sans-serif';
@@ -1581,21 +1811,21 @@
 
         rctx.font = '500 11.5px system-ui, sans-serif';
         rctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
-        rctx.textAlign = 'left'; rctx.fillText('Left Hand', 10, rh - 7);
+        rctx.textAlign = 'left'; rctx.fillText(isIon ? 'Left T2' : 'Left Hand', 10, rh - 7);
         if (rw >= 380) {
           rctx.textAlign = 'center';
-          rctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
-          rctx.fillText('Orange & Blue Loops', midX, rh - 7);
+          rctx.fillStyle = isIon ? 'rgba(56, 189, 248, 0.88)' : 'rgba(251, 146, 60, 0.85)';
+          rctx.fillText(isIon ? '2-Handle Ion Rig (19 mm Hub)' : 'Orange & Blue Loops', midX, rh - 7);
         }
         rctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
-        rctx.textAlign = 'right'; rctx.fillText('Right Hand', rw - 10, rh - 7);
+        rctx.textAlign = 'right'; rctx.fillText(isIon ? 'Right T2' : 'Right Hand', rw - 10, rh - 7);
         rctx.textAlign = 'left';
       }
 
       function renderGraph() {
         gctx.clearRect(0, 0, gw, gh);
         const midY = gh * 0.5;
-        const maxScaleRPM = 1750;
+        const maxScaleRPM = 1900;
 
         gctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
         gctx.setLineDash([4, 4]);
@@ -1631,7 +1861,7 @@
           const y = midY - (val / maxScaleRPM) * (gh * 0.42);
           if (i === 0) gctx.moveTo(x, y); else gctx.lineTo(x, y);
         }
-        gctx.strokeStyle = designKey === 'vortex' ? '#f87171' : '#34d399';
+        gctx.strokeStyle = designKey === 'vortex' ? '#f87171' : (designKey === 'ion' ? '#38bdf8' : '#34d399');
         gctx.lineWidth = 2.1;
         gctx.stroke();
       }
@@ -1663,6 +1893,7 @@
 
         const SUB = 24;
         const subDt = dt / SUB;
+        const activeLeds = getActiveLeds();
         let pose = getDiscPose(simTime, baseScaleR);
 
         for (let s = 0; s < SUB; s++) {
@@ -1672,24 +1903,30 @@
           pose = getDiscPose(simTime, baseScaleR);
           const nz = getNormalZ(pose);
 
-          for (const L of LED_DEFS) {
+          for (const L of activeLeds) {
             const c = getLedColor(L.idx, simTime);
             if (!c.on) continue;
 
-            const cosView = Math.max(0, L.zSide * nz);
-            if (cosView <= 0.02) continue;
-            const angularGain = d.diffused
-              ? (0.18 + 0.82 * Math.pow(cosView, 0.75))
-              : Math.pow(cosView, 3.4);
-            if (angularGain < 0.04) continue;
+            let angularGain = 1.0;
+            if (L.omni) {
+              // Radial rim LED + fiber-optic clear hoop: stays 360° bright at ALL tilt angles (even edge-on!)
+              angularGain = 0.78 + 0.22 * Math.abs(nz);
+            } else {
+              const cosView = Math.max(0, L.zSide * nz);
+              if (cosView <= 0.02) continue;
+              angularGain = d.diffused
+                ? (0.18 + 0.82 * Math.pow(cosView, 0.75))
+                : Math.pow(cosView, 3.4);
+              if (angularGain < 0.04) continue;
+            }
 
             const radAng = (L.deg * Math.PI) / 180;
             const p = project3D(L.r * mm * Math.cos(radAng), L.r * mm * Math.sin(radAng), L.zSide * 5.2 * mm, theta, pose, cx, cy);
             const [r, g, b] = c.rgb;
-            const spotR = (d.diffused ? 6.8 : 3.8) * mm * p.sc;
+            const spotR = (L.omni ? 7.6 : (d.diffused ? 6.8 : 3.8)) * mm * p.sc;
             const grad = tctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, spotR);
-            const coreA = (d.diffused ? 0.15 : 0.24) * angularGain;
-            const midA = (d.diffused ? 0.13 : 0.18) * angularGain;
+            const coreA = (L.omni ? 0.16 : (d.diffused ? 0.15 : 0.24)) * angularGain;
+            const midA = (L.omni ? 0.14 : (d.diffused ? 0.13 : 0.18)) * angularGain;
             grad.addColorStop(0.0, `rgba(255,255,255,${coreA})`);
             grad.addColorStop(0.32, `rgba(${r},${g},${b},${midA})`);
             grad.addColorStop(1.0, `rgba(${r},${g},${b},0)`);
@@ -1722,17 +1959,22 @@
         sctx.drawImage(trailCanvas, 0, 0, sw, sh);
 
         const nzNow = getNormalZ(pose);
-        for (const L of LED_DEFS) {
+        for (const L of activeLeds) {
           const c = getLedColor(L.idx, simTime);
           if (!c.on) continue;
-          const cosView = Math.max(0, L.zSide * nzNow);
-          if (cosView <= 0.03) continue;
-          const gain = d.diffused ? (0.2 + 0.8 * Math.pow(cosView, 0.75)) : Math.pow(cosView, 3.2);
-          if (gain < 0.06) continue;
+          let gain = 1.0;
+          if (L.omni) {
+            gain = 0.82 + 0.18 * Math.abs(nzNow);
+          } else {
+            const cosView = Math.max(0, L.zSide * nzNow);
+            if (cosView <= 0.03) continue;
+            gain = d.diffused ? (0.2 + 0.8 * Math.pow(cosView, 0.75)) : Math.pow(cosView, 3.2);
+            if (gain < 0.06) continue;
+          }
           const radAng = (L.deg * Math.PI) / 180;
           const p = project3D(L.r * mm * Math.cos(radAng), L.r * mm * Math.sin(radAng), L.zSide * 5.2 * mm, theta, pose, cx, cy);
           const [r, g, b] = c.rgb;
-          const dotR = (d.diffused ? 5.2 : 3.0) * mm * p.sc;
+          const dotR = (L.omni ? 6.0 : (d.diffused ? 5.2 : 3.0)) * mm * p.sc;
           const grad = sctx.createRadialGradient(p.sx, p.sy, 0, p.sx, p.sy, dotR);
           grad.addColorStop(0, `rgba(255,255,255,${0.95 * gain})`);
           grad.addColorStop(0.5, `rgba(${r},${g},${b},${0.85 * gain})`);
@@ -1761,7 +2003,8 @@
         twistLbl.textContent = `Twist: ${Math.abs(twist).toFixed(1)}t`;
         if (Math.abs(rpm) < 15) dirBadge.textContent = 'REV ⇄';
         else dirBadge.textContent = rpm > 0 ? 'CW ↻' : 'CCW ↺';
-        if (Math.abs(nzNow) < 0.22) facePill.textContent = 'Edge-On';
+        if (designKey === 'ion') facePill.textContent = '360° Radial (3-LED)';
+        else if (Math.abs(nzNow) < 0.22) facePill.textContent = 'Edge-On';
         else facePill.textContent = nzNow > 0 ? 'Top LEDs' : 'Bottom LEDs';
 
         requestAnimationFrame(frame);
