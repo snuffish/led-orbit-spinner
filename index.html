@@ -26,7 +26,7 @@
       --blue: #38bdf8;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     html, body {
       margin: 0;
@@ -34,41 +34,50 @@
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
-      font-size: 13.5px;
+      font-size: 14px;
       line-height: 1.4;
       -webkit-font-smoothing: antialiased;
       user-select: none;
       -webkit-user-select: none;
+      overflow-x: hidden;
     }
 
     .app {
       display: flex;
       flex-direction: column;
       min-height: 100dvh;
+      width: 100%;
     }
 
-    @media (min-width: 900px) {
+    @media (min-width: 960px) {
       .app { height: 100dvh; overflow: hidden; }
     }
 
-    /* Compact Unified Top Bar */
+    /* ================= MOBILE-FIRST HEADER ================= */
     header {
+      background: rgba(16, 21, 33, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 8px 12px;
+      padding-top: max(8px, env(safe-area-inset-top));
+    }
+
+    .header-inner {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 14px;
-      padding: 9px 16px;
-      background: rgba(16, 21, 33, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      z-index: 20;
+      gap: 8px 12px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
+      min-width: 0;
       flex-shrink: 0;
     }
 
@@ -81,30 +90,77 @@
       box-shadow: 0 0 12px rgba(52, 211, 153, 0.25);
       display: grid;
       place-items: center;
+      flex-shrink: 0;
     }
 
     .brand-title {
       font-weight: 700;
       font-size: 15px;
       letter-spacing: -0.01em;
+      white-space: nowrap;
     }
 
-    .controls-bar {
+    .header-actions {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      flex: 1;
-      justify-content: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
+
+    /* Collapsible drawer on mobile (< 960px); inline center bar on desktop (>= 960px) */
+    .controls-bar {
+      display: none;
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 10px;
+      margin-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .controls-bar.open {
+      display: grid;
+    }
+
+    .ctrl-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .ctrl-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .ctrl-toggles {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .desktop-only { display: none; }
+    .mobile-only { display: inline-flex; }
 
     select {
+      width: 100%;
+      min-height: 36px;
       background: #0c111b;
       color: var(--text);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 5.5px 9px;
-      font-size: 12.5px;
+      padding: 6px 9px;
+      font-size: 16px; /* Prevents iOS Safari zoom on focus */
       font-weight: 500;
       cursor: pointer;
       outline: none;
@@ -113,29 +169,25 @@
     select:focus { border-color: var(--accent); }
 
     .slider-pill {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 7px;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 36px;
       background: #0c111b;
       border: 1px solid var(--border-strong);
       border-radius: 8px;
       padding: 4px 10px;
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
     }
 
     .slider-pill input[type="range"] {
-      width: 78px;
+      flex: 1;
+      min-width: 68px;
       accent-color: var(--accent);
       cursor: pointer;
       margin: 0;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      flex-shrink: 0;
     }
 
     .btn {
@@ -144,12 +196,14 @@
       background: var(--card);
       color: var(--text);
       border-radius: 8px;
-      padding: 5.5px 10px;
+      padding: 6px 10px;
+      min-height: 34px;
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       transition: background 0.14s, border-color 0.14s, transform 0.08s;
       text-decoration: none;
@@ -178,7 +232,51 @@
 
     .btn-active:hover { background: #6ee7b7; }
 
-    /* Main Vertical Stack: HUGE 3D POV Stage on Top -> Cord Rig & Speed Dock Below */
+    /* Desktop Header Layout (>= 1120px): single clean horizontal toolbar */
+    @media (min-width: 1120px) {
+      header { padding: 8px 16px; }
+      .header-inner { flex-wrap: nowrap; }
+      .mobile-only { display: none !important; }
+      .desktop-only { display: inline-flex; }
+      .controls-bar,
+      .controls-bar.open {
+        display: flex;
+        flex-wrap: nowrap;
+        width: auto;
+        flex: 1;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding-top: 0;
+        margin-top: 0;
+        border-top: none;
+      }
+      .ctrl-label { display: none; }
+      .ctrl-field,
+      .ctrl-field.full {
+        flex-direction: row;
+        width: auto;
+      }
+      .ctrl-toggles {
+        display: flex;
+        gap: 7px;
+      }
+      select {
+        width: auto;
+        min-height: 32px;
+        font-size: 12.5px;
+        padding: 5px 9px;
+      }
+      .slider-pill {
+        min-height: 32px;
+        padding: 4px 10px;
+      }
+      .slider-pill input[type="range"] { width: 76px; flex: 0 0 auto; }
+      .btn { min-height: 32px; }
+      .cad-drawer-link { display: none; }
+    }
+
+    /* ================= MAIN VERTICAL STACK ================= */
     main {
       flex: 1;
       display: flex;
@@ -186,19 +284,32 @@
       min-height: 0;
     }
 
+    /* TOP CENTERPIECE: Full-Width 3D Glowing POV Stage */
     .stage-wrap {
       position: relative;
-      flex: 1;
-      min-height: 54dvh;
+      width: 100%;
+      height: clamp(300px, 46dvh, 430px);
       background: radial-gradient(circle at 50% 48%, #111828 0%, #070a10 100%);
       overflow: hidden;
+      flex-shrink: 0;
     }
 
-    @media (min-width: 900px) {
-      .stage-wrap { min-height: 0; }
+    @media (min-width: 960px) {
+      main {
+        display: grid;
+        grid-template-rows: minmax(260px, 1fr) 236px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .stage-wrap {
+        height: 100%;
+        min-height: 0;
+      }
     }
 
     #stageCanvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
@@ -210,28 +321,32 @@
 
     .stage-hud-top {
       position: absolute;
-      top: 12px;
-      left: 14px;
-      right: 14px;
+      top: 10px;
+      left: 10px;
+      right: 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
     }
 
     .hud-pill {
       pointer-events: auto;
-      background: rgba(15, 20, 32, 0.72);
+      background: rgba(15, 20, 32, 0.76);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: 999px;
-      padding: 5px 12px;
+      padding: 4px 10px;
       font-size: 12px;
       color: #e2e8f0;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 62%;
     }
 
     .dot {
@@ -240,15 +355,16 @@
       border-radius: 50%;
       background: var(--accent);
       box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
     }
 
     .stage-hud-bottom {
       position: absolute;
-      bottom: 12px;
-      left: 14px;
-      right: 14px;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
       pointer-events: none;
@@ -259,51 +375,69 @@
       align-items: center;
       gap: 6px;
       pointer-events: auto;
+      flex-shrink: 0;
     }
 
     .mini-btn {
       appearance: none;
-      background: rgba(15, 20, 32, 0.78);
+      background: rgba(15, 20, 32, 0.80);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border-strong);
       color: #cbd5e1;
       border-radius: 8px;
-      padding: 5px 10px;
+      padding: 6px 10px;
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .mini-btn:hover { color: #fff; border-color: rgba(148, 163, 184, 0.55); }
+    .mini-btn.active {
+      background: var(--accent-dim);
+      border-color: var(--accent-border);
+      color: #6ee7b7;
+    }
 
     .hint-toast {
       background: rgba(16, 40, 36, 0.84);
       border: 1px solid var(--accent-border);
       color: #a7f3d0;
       border-radius: 8px;
-      padding: 6px 11px;
+      padding: 5px 10px;
       font-size: 12px;
       transition: opacity 0.35s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .hint-toast.hidden { opacity: 0; pointer-events: none; }
 
-    /* Bottom Synchronized Dock (Directly Underneath the 3D Spinner!) */
+    @media (max-width: 639px) {
+      .hint-toast { display: none; }
+    }
+
+    /* ================= BOTTOM SYNCHRONIZED DOCK ================= */
     .bottom-dock {
       background: var(--panel);
       border-top: 1px solid var(--border);
-      padding: 12px 16px;
+      padding: 10px 12px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
       display: grid;
       grid-template-columns: 1fr;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
-    @media (min-width: 900px) {
+    @media (min-width: 960px) {
       .bottom-dock {
-        grid-template-columns: minmax(420px, 1.45fr) minmax(320px, 1fr);
-        height: 222px;
+        grid-template-columns: minmax(440px, 1.45fr) minmax(340px, 1fr);
+        height: 100%;
+        min-height: 0;
+        padding: 10px 16px 12px;
         align-items: stretch;
+        overflow: hidden;
       }
     }
 
@@ -311,11 +445,13 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 11px;
-      padding: 9px 11px;
+      padding: 9px 10px;
       display: flex;
       flex-direction: column;
       gap: 7px;
       min-width: 0;
+      min-height: 0;
+      overflow: hidden;
     }
 
     .dock-head {
@@ -328,6 +464,7 @@
       color: #cbd5e1;
       text-transform: uppercase;
       letter-spacing: 0.03em;
+      white-space: nowrap;
     }
 
     .dock-sub {
@@ -336,27 +473,42 @@
       letter-spacing: 0;
       color: var(--muted);
       font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rig-box {
-      flex: 1;
-      min-height: 144px;
+      position: relative;
+      flex: 0 0 152px;
+      height: 152px;
       border-radius: 8px;
       overflow: hidden;
       background: #0b0f17;
       border: 1px solid var(--border);
+    }
+
+    @media (min-width: 960px) {
+      .rig-box { flex: 1; height: auto; min-height: 0; }
     }
 
     .graph-box {
-      flex: 1;
-      min-height: 76px;
+      position: relative;
+      flex: 0 0 82px;
+      height: 82px;
       border-radius: 8px;
       overflow: hidden;
       background: #0b0f17;
       border: 1px solid var(--border);
     }
 
+    @media (min-width: 960px) {
+      .graph-box { flex: 1; height: auto; min-height: 0; }
+    }
+
     #rigCanvas, #graphCanvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
@@ -366,24 +518,30 @@
 
     .dock-right-footer {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
     }
 
+    @media (min-width: 540px) {
+      .dock-right-footer {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
     .telemetry-strip {
-      display: flex;
-      align-items: center;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       flex: 1;
       min-width: 0;
     }
 
     .stat-chip {
-      flex: 1;
       background: rgba(9, 13, 20, 0.72);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 5px 7px;
+      padding: 5px 6px;
       text-align: center;
       min-width: 0;
     }
@@ -406,14 +564,16 @@
     }
 
     .pull-pad {
+      min-height: 44px;
       padding: 10px 14px;
       border-radius: 9px;
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
       background: linear-gradient(135deg, rgba(52, 211, 153, 0.2), rgba(56, 189, 248, 0.16));
       border: 1px solid var(--accent-border);
       color: #a7f3d0;
       flex-shrink: 0;
+      touch-action: none;
     }
 
     .pull-pad:hover {
@@ -435,9 +595,13 @@
       background: rgba(0, 0, 0, 0.32);
     }
 
+    @media (max-width: 639px) {
+      .kbd { display: none; }
+    }
+
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: max(20px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%) translateY(16px);
       background: #0f2922;
@@ -452,6 +616,7 @@
       transition: opacity 0.2s, transform 0.2s;
       z-index: 50;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
     }
 
     .toast.show {
@@ -463,51 +628,78 @@
 <body>
   <div class="app">
     <header>
-      <div class="brand">
-        <div class="logo" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="9.5" stroke="#a7f3d0" stroke-width="1.8"/>
-            <path d="M12 4.5 L13.8 11 L19.2 16 L12 13.4 L4.8 16 L10.2 11 Z" fill="#fff"/>
-          </svg>
+      <div class="header-inner">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9.5" stroke="#a7f3d0" stroke-width="1.8"/>
+              <path d="M12 4.5 L13.8 11 L19.2 16 L12 13.4 L4.8 16 L10.2 11 Z" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="brand-title">LED Orbit Spinner</div>
         </div>
-        <div class="brand-title">LED Orbit Spinner</div>
-      </div>
 
-      <div class="controls-bar">
-        <select id="trickSel" aria-label="3D Motion / Trick">
-          <option value="spiral" selected>Auto: Expanding Spiral</option>
-          <option value="drag_move">Interactive: Move &amp; Swing</option>
-          <option value="drag_tumble">Interactive: 3D Tumble / Flick</option>
-          <option value="gyro">Auto: Gyro Sphere</option>
-          <option value="orbit">Auto: Orbit Loop</option>
-          <option value="fig8">Auto: Figure-8 Flow</option>
-          <option value="flat">Flat (Hold Still)</option>
-        </select>
+        <!-- Mobile-only compact header controls (keeps top bar a single 48px row!) -->
+        <div class="header-actions mobile-only">
+          <button id="drawerBtn" type="button" class="btn" aria-expanded="false" aria-controls="controlsBar">
+            Controls ▾
+          </button>
+          <button id="shareBtnMob" type="button" class="btn btn-primary">Share</button>
+        </div>
 
-        <select id="designSel" aria-label="Spinner Architecture">
-          <option value="aero_diffused" selected>Aero-Tri + 0.6 mm Diffuser</option>
-          <option value="aero_crater">Aero-Tri + Open Crater</option>
-          <option value="vortex">Original 6-Spoke Vortex</option>
-        </select>
+        <!-- Controls Bar (Collapsible drawer on mobile, inline toolbar on desktop) -->
+        <div class="controls-bar" id="controlsBar">
+          <div class="ctrl-field full">
+            <span class="ctrl-label">3D Motion / Trick</span>
+            <select id="trickSel" aria-label="3D Motion / Trick">
+              <option value="spiral" selected>Auto: Expanding Spiral</option>
+              <option value="drag_move">Interactive: Move &amp; Swing</option>
+              <option value="drag_tumble">Interactive: 3D Tumble / Flick</option>
+              <option value="gyro">Auto: Gyro Sphere</option>
+              <option value="orbit">Auto: Orbit Loop</option>
+              <option value="fig8">Auto: Figure-8 Flow</option>
+              <option value="flat">Flat (Hold Still)</option>
+            </select>
+          </div>
 
-        <select id="ledSel" aria-label="LED Setup">
-          <option value="slow_rgb" selected>Slow RGB (Out of Phase)</option>
-          <option value="hybrid">Hybrid: Slow + Fast Strobe</option>
-          <option value="static">Static Dual-Color</option>
-        </select>
+          <div class="ctrl-field">
+            <span class="ctrl-label">Spinner Design</span>
+            <select id="designSel" aria-label="Spinner Architecture">
+              <option value="aero_diffused" selected>Aero-Tri + Diffuser</option>
+              <option value="aero_crater">Aero-Tri + Crater</option>
+              <option value="vortex">6-Spoke Vortex</option>
+            </select>
+          </div>
 
-        <label class="slider-pill" title="Adjust light-trail persistence">
-          <span>Trails</span>
-          <input id="trailRange" type="range" min="1" max="100" value="60" />
-        </label>
+          <div class="ctrl-field">
+            <span class="ctrl-label">LED Mode</span>
+            <select id="ledSel" aria-label="LED Setup">
+              <option value="slow_rgb" selected>Slow RGB</option>
+              <option value="hybrid">Hybrid Strobe</option>
+              <option value="static">Static Dual</option>
+            </select>
+          </div>
 
-        <button id="autoBtn" type="button" class="btn btn-active">Auto: ON</button>
-        <button id="slowBtn" type="button" class="btn">Slow-Mo</button>
-      </div>
+          <div class="ctrl-field full">
+            <span class="ctrl-label">Trail Persistence</span>
+            <label class="slider-pill" title="Adjust light-trail persistence">
+              <span>Trails</span>
+              <input id="trailRange" type="range" min="1" max="100" value="60" />
+            </label>
+          </div>
 
-      <div class="header-actions">
-        <button id="shareBtn" type="button" class="btn btn-primary">Share</button>
-        <a class="btn" href="https://github.com/snuffish/cad-3d-prints" target="_blank" rel="noopener noreferrer">3D CAD</a>
+          <div class="ctrl-toggles">
+            <button id="autoBtn" type="button" class="btn btn-active">Auto: ON</button>
+            <button id="slowBtn" type="button" class="btn">Slow-Mo</button>
+            <a class="btn cad-drawer-link" href="https://github.com/snuffish/cad-3d-prints" target="_blank" rel="noopener noreferrer">3D CAD</a>
+          </div>
+        </div>
+
+        <!-- Desktop-only right header actions -->
+        <div class="header-actions desktop-only">
+          <button id="shareBtn" type="button" class="btn btn-primary">Share</button>
+          <a class="btn" href="https://github.com/snuffish/cad-3d-prints" target="_blank" rel="noopener noreferrer">3D CAD</a>
+        </div>
       </div>
     </header>
 
@@ -519,17 +711,22 @@
         <div class="stage-hud-top">
           <div class="hud-pill">
             <span class="dot"></span>
-            <span id="stageTitle">Auto 3D: Expanding Spiral</span>
+            <span id="stageTitle">Expanding Spiral</span>
           </div>
-          <div class="hud-pill" id="facePill">Top LEDs (1 &amp; 3)</div>
+          <div class="hud-pill" id="facePill">Top LEDs</div>
         </div>
 
         <div class="stage-hud-bottom">
-          <div class="hint-toast" id="hintToast">
-            Grab &amp; drag disc to swing · <strong>Shift / Right-drag</strong> to 3D flick-spin
+          <div class="stage-actions">
+            <button id="touchModeBtn" type="button" class="mini-btn mobile-only" title="Switch drag between Move and 3D Flick">
+              Drag: Swing
+            </button>
+            <div class="hint-toast" id="hintToast">
+              Grab &amp; drag disc to swing · <strong>Shift / Right-drag</strong> to 3D flick-spin
+            </div>
           </div>
           <div class="stage-actions">
-            <button id="clearBtn" type="button" class="mini-btn">Clear Trails</button>
+            <button id="clearBtn" type="button" class="mini-btn">Clear</button>
             <button id="resetBtn" type="button" class="mini-btn">Reset</button>
             <button id="fsBtn" type="button" class="mini-btn">Fullscreen</button>
           </div>
@@ -540,18 +737,18 @@
       <section class="bottom-dock">
         <div class="dock-card">
           <div class="dock-head">
-            <span>Side-View Cord-Pulling Rig</span>
-            <span class="dock-sub" id="twistLbl">Twist: 0.0 turns · Click rig to pull</span>
+            <span>Cord-Pulling Rig</span>
+            <span class="dock-sub" id="twistLbl">Twist: 0.0t</span>
           </div>
           <div class="rig-box">
-            <canvas id="rigCanvas" title="Click &amp; hold to pull cords manually"></canvas>
+            <canvas id="rigCanvas" title="Tap &amp; hold to pull cords manually"></canvas>
           </div>
         </div>
 
         <div class="dock-card">
           <div class="dock-head">
-            <span>CW / CCW Speed Curve</span>
-            <span class="dock-sub" id="dragSummary">120° Diffuser · −82% Drag</span>
+            <span>CW / CCW Speed</span>
+            <span class="dock-sub" id="dragSummary">−82% Drag · Symmetric</span>
           </div>
           <div class="graph-box">
             <canvas id="graphCanvas"></canvas>
@@ -572,7 +769,7 @@
               </div>
             </div>
             <button id="pullBtn" type="button" class="btn pull-pad">
-              Pull <span class="kbd">Space</span>
+              Hold to Pull <span class="kbd">Space</span>
             </button>
           </div>
         </div>
@@ -595,6 +792,9 @@
       const graphCanvas = document.getElementById('graphCanvas');
       const gctx = graphCanvas.getContext('2d');
 
+      const controlsBar = document.getElementById('controlsBar');
+      const drawerBtn = document.getElementById('drawerBtn');
+      const touchModeBtn = document.getElementById('touchModeBtn');
       const trickSel = document.getElementById('trickSel');
       const designSel = document.getElementById('designSel');
       const ledSel = document.getElementById('ledSel');
@@ -606,6 +806,7 @@
       const resetBtn = document.getElementById('resetBtn');
       const fsBtn = document.getElementById('fsBtn');
       const shareBtn = document.getElementById('shareBtn');
+      const shareBtnMob = document.getElementById('shareBtnMob');
 
       const stageTitle = document.getElementById('stageTitle');
       const facePill = document.getElementById('facePill');
@@ -616,6 +817,11 @@
       const twistLbl = document.getElementById('twistLbl');
       const dragSummary = document.getElementById('dragSummary');
       const toast = document.getElementById('toast');
+
+      // Hide Fullscreen button on browsers that don't support element fullscreen (e.g. iOS Safari)
+      if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+        fsBtn.style.display = 'none';
+      }
 
       const DESIGNS = {
         aero_diffused: {
@@ -631,7 +837,7 @@
         vortex: {
           spokes: 6, curved: true, diffused: false,
           kDragCW: 0.0138, kDragCCW: 0.0168, inertia: 0.96,
-          summary: 'High Drag · CW ≠ CCW Bias'
+          summary: 'High Drag · CW ≠ CCW'
         }
       };
 
@@ -657,6 +863,7 @@
       let autoPump = true;
       let manualPull = false;
       let slowMo = false;
+      let preferredTouchDrag = 'move'; // 'move' or 'tumble' for 1-tap mobile switching
 
       let theta = 0.0;
       let twist = 13.0;
@@ -676,18 +883,18 @@
         hasInteracted: false
       };
 
-      const HIST_LEN = 160;
+      const HIST_LEN = 150;
       const hist = new Float32Array(HIST_LEN);
       const histPull = new Float32Array(HIST_LEN);
       let histPtr = 0;
       let histAccum = 0;
 
-      let sw = 800, sh = 480, rw = 480, rh = 148, gw = 320, gh = 86, dpr = 1;
+      let sw = 380, sh = 360, rw = 340, rh = 148, gw = 340, gh = 78, dpr = 1;
       function resizeAll() {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         const sRect = stageCanvas.getBoundingClientRect();
-        sw = Math.max(260, Math.floor(sRect.width));
+        sw = Math.max(240, Math.floor(sRect.width));
         sh = Math.max(240, Math.floor(sRect.height));
         stageCanvas.width = Math.floor(sw * dpr);
         stageCanvas.height = Math.floor(sh * dpr);
@@ -698,7 +905,7 @@
         tctx.clearRect(0, 0, sw, sh);
 
         const rRect = rigCanvas.getBoundingClientRect();
-        rw = Math.max(240, Math.floor(rRect.width));
+        rw = Math.max(220, Math.floor(rRect.width));
         rh = Math.max(110, Math.floor(rRect.height));
         rigCanvas.width = Math.floor(rw * dpr);
         rigCanvas.height = Math.floor(rh * dpr);
@@ -712,7 +919,10 @@
         gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       window.addEventListener('resize', resizeAll);
-      new ResizeObserver(resizeAll).observe(stageWrap);
+      const ro = new ResizeObserver(resizeAll);
+      ro.observe(stageWrap);
+      ro.observe(rigCanvas.parentElement);
+      ro.observe(graphCanvas.parentElement);
       resizeAll();
 
       function clearTrails() {
@@ -734,6 +944,16 @@
         window.history.replaceState({}, '', url);
       }
 
+      function setDrawerOpen(open) {
+        controlsBar.classList.toggle('open', open);
+        drawerBtn.setAttribute('aria-expanded', String(open));
+        drawerBtn.textContent = open ? 'Controls ▴' : 'Controls ▾';
+        drawerBtn.classList.toggle('btn-primary', open);
+      }
+      drawerBtn.addEventListener('click', () => {
+        setDrawerOpen(!controlsBar.classList.contains('open'));
+      });
+
       function updateUI() {
         dragSummary.textContent = DESIGNS[designKey].summary;
         autoBtn.textContent = autoPump ? 'Auto: ON' : 'Auto: OFF';
@@ -742,20 +962,37 @@
         slowBtn.className = slowMo ? 'btn btn-primary' : 'btn';
         pullBtn.classList.toggle('pulling', manualPull);
 
+        const isTumble = (trickKey === 'drag_tumble') || (preferredTouchDrag === 'tumble' && trickKey !== 'drag_move');
+        touchModeBtn.textContent = isTumble ? 'Drag: 3D Flick' : 'Drag: Swing';
+        touchModeBtn.classList.toggle('active', trickKey === 'drag_move' || trickKey === 'drag_tumble');
+
         const titles = {
-          spiral: 'Auto 3D: Expanding Spiral',
-          drag_move: 'Interactive: Grab & Swing',
-          drag_tumble: 'Interactive: 3D Tumble / Flick',
-          gyro: 'Auto 3D: Gyro Sphere',
-          orbit: 'Auto 3D: Hand Orbit Loop',
-          fig8: 'Auto 3D: Figure-8 Flow',
-          flat: 'Front POV: Flat Orbits'
+          spiral: 'Expanding Spiral',
+          drag_move: 'Drag: Swing',
+          drag_tumble: 'Drag: 3D Flick',
+          gyro: 'Gyro Sphere',
+          orbit: 'Orbit Loop',
+          fig8: 'Figure-8 Flow',
+          flat: 'Flat Orbits'
         };
         stageTitle.textContent = titles[trickKey];
       }
 
+      touchModeBtn.addEventListener('click', () => {
+        preferredTouchDrag = preferredTouchDrag === 'move' ? 'tumble' : 'move';
+        trickKey = preferredTouchDrag === 'tumble' ? 'drag_tumble' : 'drag_move';
+        trickSel.value = trickKey;
+        free.tx = 0; free.ty = 0; free.vx = 0; free.vy = 0;
+        free.targetX = 0; free.targetY = 0;
+        clearTrails();
+        updateUI();
+        syncUrl();
+      });
+
       trickSel.addEventListener('change', () => {
         trickKey = trickSel.value;
+        if (trickKey === 'drag_move') preferredTouchDrag = 'move';
+        if (trickKey === 'drag_tumble') preferredTouchDrag = 'tumble';
         if (trickKey === 'drag_move' || trickKey === 'drag_tumble') {
           free.tx = 0; free.ty = 0; free.vx = 0; free.vy = 0;
           free.targetX = 0; free.targetY = 0;
@@ -793,20 +1030,20 @@
         try {
           if (!document.fullscreenElement) {
             await stageWrap.requestFullscreen();
-            fsBtn.textContent = 'Exit Full';
+            fsBtn.textContent = 'Exit';
           } else {
             await document.exitFullscreen();
             fsBtn.textContent = 'Fullscreen';
           }
         } catch {
-          showToast('Fullscreen unavailable in this browser');
+          showToast('Fullscreen unavailable here');
         }
       });
       document.addEventListener('fullscreenchange', () => {
-        fsBtn.textContent = document.fullscreenElement ? 'Exit Full' : 'Fullscreen';
+        fsBtn.textContent = document.fullscreenElement ? 'Exit' : 'Fullscreen';
       });
 
-      shareBtn.addEventListener('click', async () => {
+      async function doShare() {
         syncUrl();
         const shareUrl = window.location.href;
         if (navigator.share) {
@@ -825,7 +1062,9 @@
         } catch {
           showToast('Copy URL from address bar to share');
         }
-      });
+      }
+      shareBtn.addEventListener('click', doShare);
+      shareBtnMob.addEventListener('click', doShare);
 
       function beginPull(e) {
         if (e) e.preventDefault();
@@ -858,6 +1097,9 @@
       stageCanvas.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         stageCanvas.setPointerCapture(e.pointerId);
+        // Auto-close mobile drawer when user grabs the spinner!
+        if (controlsBar.classList.contains('open')) setDrawerOpen(false);
+
         const rect = stageCanvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
@@ -868,7 +1110,7 @@
         free.lastX = px;
         free.lastY = py;
 
-        const forceTumble = (e.button === 2) || e.shiftKey || (trickKey === 'drag_tumble');
+        const forceTumble = (e.button === 2) || e.shiftKey || (trickKey === 'drag_tumble') || (preferredTouchDrag === 'tumble' && e.pointerType === 'touch');
         free.dragKind = forceTumble ? 'tumble' : 'move';
 
         if (trickKey !== 'drag_move' && trickKey !== 'drag_tumble') {
@@ -1191,11 +1433,11 @@
       }
 
       function drawTwistedCordPair(ctx, xHub, yHub, xHandle, yHandle, twistTurns, sideSign, pullAmt, lightCol, darkCol) {
-        const segs = 40;
+        const segs = 38;
         const absT = Math.abs(twistTurns);
         const totalRad = twistTurns * 0.95 * Math.PI;
-        const maxAmp = 3.0 + Math.min(2.6, absT * 0.16);
-        const slackSag = (1.0 - pullAmt) * (3.2 + Math.min(3.4, absT * 0.14));
+        const maxAmp = 2.8 + Math.min(2.5, absT * 0.15);
+        const slackSag = (1.0 - pullAmt) * (3.0 + Math.min(3.2, absT * 0.13));
 
         const ptsA = [], ptsB = [];
         for (let i = 0; i <= segs; i++) {
@@ -1215,55 +1457,55 @@
           const aFront = (ptsA[i].z + ptsA[i + 1].z) >= 0;
           const back = aFront ? ptsB : ptsA;
           const front = aFront ? ptsA : ptsB;
-          ctx.strokeStyle = darkCol; ctx.lineWidth = 2.1;
+          ctx.strokeStyle = darkCol; ctx.lineWidth = 2.0;
           ctx.beginPath(); ctx.moveTo(back[i].x, back[i].y); ctx.lineTo(back[i + 1].x, back[i + 1].y); ctx.stroke();
-          ctx.strokeStyle = lightCol; ctx.lineWidth = 2.4;
+          ctx.strokeStyle = lightCol; ctx.lineWidth = 2.3;
           ctx.beginPath(); ctx.moveTo(front[i].x, front[i].y); ctx.lineTo(front[i + 1].x, front[i + 1].y); ctx.stroke();
         }
       }
 
       function drawToggleHandle(ctx, x, y, h, pullGlow) {
-        const w = 13;
+        const w = 12;
         ctx.save();
         ctx.fillStyle = pullGlow > 0.5 ? '#c68a52' : '#9c6a3c';
         ctx.strokeStyle = pullGlow > 0.5 ? 'rgba(110, 250, 200, 0.9)' : 'rgba(230, 190, 150, 0.45)';
         ctx.lineWidth = pullGlow > 0.5 ? 1.8 : 1.0;
-        ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5.5); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 5); ctx.fill(); ctx.stroke();
         ctx.fillStyle = '#2d1c10';
-        ctx.beginPath(); ctx.arc(x, y, 2.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
 
       function renderRig(pose) {
         rctx.clearRect(0, 0, rw, rh);
         const midX = rw * 0.5;
-        const midY = rh * 0.55;
+        const midY = rh * 0.56;
         const isPulling = pullSmooth > 0.48;
 
+        // Responsive header string that NEVER clips on narrow phone screens!
+        const headText = rw < 420
+          ? (isPulling ? '← PULL APART → (Accelerate)' : '→ RELAX INWARD ← (Re-Twist)')
+          : (isPulling ? '← PULL HANDS APART →  (Unwinding · Accelerating)' : '→ RELAX HANDS INWARD ←  (Flywheel Coasts & Re-Twists)');
         rctx.font = '600 12px system-ui, sans-serif';
         rctx.fillStyle = isPulling ? '#5eead4' : '#94a3b8';
         rctx.textAlign = 'center';
-        rctx.fillText(
-          isPulling ? '← PULL HANDS APART →  (Unwinding · Accelerating)' : '→ RELAX HANDS INWARD ←  (Flywheel Coasts & Re-Twists)',
-          midX, 17
-        );
+        rctx.fillText(headText, midX, 17);
         rctx.textAlign = 'left';
 
-        // Clamp span cleanly so even on ultrawide screens the handles & cords look well-proportioned!
-        const maxSpan = Math.min(rw * 0.40, 290);
-        const minSpan = Math.min(rw * 0.24, 175);
+        const maxSpan = Math.min(rw * 0.37, 290);
+        const minSpan = Math.min(rw * 0.22, 175);
         const coilShorten = Math.min(1.0, Math.pow(Math.abs(twist) / 18.0, 1.15)) * (maxSpan - minSpan);
-        const span = Math.max(minSpan, Math.min(maxSpan + 5, maxSpan - coilShorten + pullSmooth * 12));
+        const span = Math.max(minSpan, Math.min(maxSpan + 4, maxSpan - coilShorten + pullSmooth * 10));
 
-        const tiltSway = trickKey === 'flat' ? 0 : Math.sin(pose.pitch) * 12;
+        const tiltSway = trickKey === 'flat' ? 0 : Math.sin(pose.pitch) * 11;
         const xLeft = midX - span;
         const xRight = midX + span;
         const yLeftMid = midY + tiltSway;
         const yRightMid = midY - tiltSway;
-        const hGap = 17;
-        const handleH = 26;
-        const discH = Math.min(rh * 0.58, 92);
-        const discW = 13;
+        const hGap = 16;
+        const handleH = 25;
+        const discH = Math.min(rh * 0.56, 88);
+        const discW = 12;
 
         if (pullSmooth > 0.2) {
           const g = rctx.createLinearGradient(xLeft, midY, xRight, midY);
@@ -1274,14 +1516,14 @@
           rctx.fillRect(xLeft, midY - hGap - 14, xRight - xLeft, (hGap + 14) * 2);
         }
 
-        drawTwistedCordPair(rctx, midX - discW * 0.45, midY - 6, xLeft + 6, yLeftMid - hGap, twist, 1, pullSmooth, '#fb923c', '#9a3412');
-        drawTwistedCordPair(rctx, midX - discW * 0.45, midY + 6, xLeft + 6, yLeftMid + hGap, twist, 1, pullSmooth, '#38bdf8', '#1e40af');
-        drawTwistedCordPair(rctx, midX + discW * 0.45, midY - 6, xRight - 6, yRightMid - hGap, twist, -1, pullSmooth, '#fb923c', '#9a3412');
-        drawTwistedCordPair(rctx, midX + discW * 0.45, midY + 6, xRight - 6, yRightMid + hGap, twist, -1, pullSmooth, '#38bdf8', '#1e40af');
+        drawTwistedCordPair(rctx, midX - discW * 0.45, midY - 5, xLeft + 6, yLeftMid - hGap, twist, 1, pullSmooth, '#fb923c', '#9a3412');
+        drawTwistedCordPair(rctx, midX - discW * 0.45, midY + 5, xLeft + 6, yLeftMid + hGap, twist, 1, pullSmooth, '#38bdf8', '#1e40af');
+        drawTwistedCordPair(rctx, midX + discW * 0.45, midY - 5, xRight - 6, yRightMid - hGap, twist, -1, pullSmooth, '#fb923c', '#9a3412');
+        drawTwistedCordPair(rctx, midX + discW * 0.45, midY + 5, xRight - 6, yRightMid + hGap, twist, -1, pullSmooth, '#38bdf8', '#1e40af');
 
         rctx.save();
         rctx.translate(midX, midY);
-        rctx.rotate(trickKey === 'flat' ? 0 : -Math.sin(pose.pitch) * 0.26);
+        rctx.rotate(trickKey === 'flat' ? 0 : -Math.sin(pose.pitch) * 0.25);
 
         const c1 = getLedColor(0, simTime);
         const c2 = getLedColor(1, simTime);
@@ -1289,21 +1531,21 @@
         const rimY2 = -discH * 0.42 * Math.cos(theta + Math.PI * 0.5);
         if (c1.on) {
           const [r, g, b] = c1.rgb;
-          const cone = rctx.createRadialGradient(5, rimY1, 1, 18, rimY1, 19);
+          const cone = rctx.createRadialGradient(5, rimY1, 1, 16, rimY1, 18);
           cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
           cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
-          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(11, rimY1, 18, 0, Math.PI * 2); rctx.fill();
+          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(10, rimY1, 17, 0, Math.PI * 2); rctx.fill();
         }
         if (c2.on) {
           const [r, g, b] = c2.rgb;
-          const cone = rctx.createRadialGradient(-5, rimY2, 1, -18, rimY2, 19);
+          const cone = rctx.createRadialGradient(-5, rimY2, 1, -16, rimY2, 18);
           cone.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
           cone.addColorStop(1, `rgba(${r},${g},${b},0)`);
-          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(-11, rimY2, 18, 0, Math.PI * 2); rctx.fill();
+          rctx.fillStyle = cone; rctx.beginPath(); rctx.arc(-10, rimY2, 17, 0, Math.PI * 2); rctx.fill();
         }
 
         rctx.fillStyle = '#b9262d';
-        rctx.beginPath(); rctx.roundRect(-discW * 0.5, -discH * 0.5, discW * 0.65, discH, 3.5); rctx.fill();
+        rctx.beginPath(); rctx.roundRect(-discW * 0.5, -discH * 0.5, discW * 0.65, discH, 3); rctx.fill();
         rctx.fillStyle = '#e5e7eb';
         rctx.beginPath(); rctx.roundRect(discW * 0.08, -discH * 0.5, discW * 0.42, discH, 3); rctx.fill();
 
@@ -1323,26 +1565,30 @@
         const pulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.015);
         rctx.font = '700 12px system-ui, sans-serif';
         rctx.textAlign = 'center';
+        const lxLbl = Math.max(32, xLeft);
+        const rxLbl = Math.min(rw - 32, xRight);
         const lY = Math.max(33, yLeftMid - hGap - handleH / 2 - 7);
         const rY = Math.max(33, yRightMid - hGap - handleH / 2 - 7);
         if (isPulling) {
           rctx.fillStyle = `rgba(94, 234, 212, ${0.65 + 0.35 * pulse})`;
-          rctx.fillText('« PULL', xLeft, lY);
-          rctx.fillText('PULL »', xRight, rY);
+          rctx.fillText('« PULL', lxLbl, lY);
+          rctx.fillText('PULL »', rxLbl, rY);
         } else {
           rctx.fillStyle = 'rgba(148, 163, 184, 0.88)';
-          rctx.fillText('relax »', xLeft, lY);
-          rctx.fillText('« relax', xRight, rY);
+          rctx.fillText('relax »', lxLbl, lY);
+          rctx.fillText('« relax', rxLbl, rY);
         }
 
         rctx.font = '500 11.5px system-ui, sans-serif';
         rctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
-        rctx.textAlign = 'left'; rctx.fillText('Left Hand', 12, rh - 7);
-        rctx.textAlign = 'center';
-        rctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
-        rctx.fillText('Orange & Blue Braided Loops', midX, rh - 7);
+        rctx.textAlign = 'left'; rctx.fillText('Left Hand', 10, rh - 7);
+        if (rw >= 380) {
+          rctx.textAlign = 'center';
+          rctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+          rctx.fillText('Orange & Blue Loops', midX, rh - 7);
+        }
         rctx.fillStyle = 'rgba(148, 163, 184, 0.78)';
-        rctx.textAlign = 'right'; rctx.fillText('Right Hand', rw - 12, rh - 7);
+        rctx.textAlign = 'right'; rctx.fillText('Right Hand', rw - 10, rh - 7);
         rctx.textAlign = 'left';
       }
 
@@ -1401,7 +1647,7 @@
         const cy = sh * 0.5;
         const baseScaleR = Math.min(sw, sh) * 0.40;
         const discDisplayR = trickKey === 'flat'
-          ? baseScaleR * 0.88
+          ? baseScaleR * 0.86
           : (trickKey === 'spiral' ? baseScaleR * 0.56 : baseScaleR * 0.72);
         const mm = discDisplayR / 71.625;
         const d = DESIGNS[designKey];
@@ -1512,11 +1758,11 @@
 
         rpmVal.textContent = `${Math.round(absRPM)} RPM`;
         peakVal.textContent = `${Math.round(peakRPM)}`;
-        twistLbl.textContent = `Twist: ${Math.abs(twist).toFixed(1)} turns · Click rig to pull`;
+        twistLbl.textContent = `Twist: ${Math.abs(twist).toFixed(1)}t`;
         if (Math.abs(rpm) < 15) dirBadge.textContent = 'REV ⇄';
         else dirBadge.textContent = rpm > 0 ? 'CW ↻' : 'CCW ↺';
         if (Math.abs(nzNow) < 0.22) facePill.textContent = 'Edge-On';
-        else facePill.textContent = nzNow > 0 ? 'Top LEDs (1 & 3)' : 'Bottom LEDs (2 & 4)';
+        else facePill.textContent = nzNow > 0 ? 'Top LEDs' : 'Bottom LEDs';
 
         requestAnimationFrame(frame);
       }
